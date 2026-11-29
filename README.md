@@ -9,11 +9,11 @@ uv tool install agent-mcts
 agent-mcts run --generate-tests "implement the spec in README.md"
 ```
 
-`agent-mcts` is an open-source (MIT) test-time search harness that wraps a coding agent CLI with Monte Carlo Tree Search. Each attempt runs in its own git worktree and is scored on tests: yours, plus tests an agent writes from the task. The most promising attempts get revised, and your working tree is untouched until you `apply` a result. It is verified with Claude Code; a Codex CLI adapter ships too, untested against the real CLI ([Supported agents](#supported-agents)).
+`agent-mcts` is an open-source (MIT) test-time search harness that wraps a coding agent CLI with Monte Carlo Tree Search. Each attempt runs in its own git worktree and is scored on tests: yours, plus tests an agent writes from the task. The most promising attempts get revised, and your working tree is untouched until you `apply` a result. It is verified with Claude Code; a Codex CLI adapter and an adapter for local models behind an OpenAI-compatible endpoint (Ollama, llama.cpp, vLLM) ship too, so far tested only against fakes ([Supported agents](#supported-agents)).
 
 ![agent-mcts searching, applying the best branch, and the resulting diff](demo/demo.gif)
 
-> **Status: v0.4.** Early but real — the full loop (search → live tree → apply) works today with Claude Code. A Codex CLI adapter ships too, but so far it has only been tested against a fake `codex` binary. Built in the open; star the repo to follow along, or [jump in](#contributing) — early contributors shape the architecture.
+> **Status: v0.4.** Early but real — the full loop (search → live tree → apply) works today with Claude Code. A Codex CLI adapter and an OpenAI-compatible adapter for local models ship too, but so far they have only been tested against a fake `codex` binary and a fake server. Built in the open; star the repo to follow along, or [jump in](#contributing) — early contributors shape the architecture.
 
 ## Does it help?
 
@@ -46,7 +46,7 @@ Research shows search helps: [SWE-Search (ICLR 2025)](https://arxiv.org/abs/2410
 
 `agent-mcts` closes that gap:
 
-- **Bring your own agent.** A thin adapter layer speaks to each agent's headless mode (`claude -p`; `codex exec` untested against the real CLI; `kimi -p` planned). The search engine never knows which agent it's driving.
+- **Bring your own agent.** A thin adapter layer speaks to each agent's headless mode (`claude -p`; `codex exec` untested against the real CLI; `kimi -p` planned), or, for local models, any OpenAI-compatible chat endpoint. The search engine never knows which agent it's driving.
 - **Real MCTS.** UCT selection, expansion, evaluation, backup. Budget flows toward branches that look promising, away from dead ends. At a 5-episode budget on the bench, the tree has not yet beaten simpler ways of spending the same episodes ([Does it help?](#does-it-help)).
 - **State you can trust.** Every node is an isolated `git worktree` + a forked agent session. Your working tree is never touched until *you* apply a result.
 - **Terminal-native.** Watch the tree grow live in your terminal. 100% Python, no browser required.
@@ -113,7 +113,8 @@ agent-mcts apply n2    # ...or pick a different branch
 |---|---|---|---|
 | Claude Code | `claude -p` | native (`--fork-session`) | ✅ v0.1, verified |
 | Codex CLI | `codex exec --json` | context injection | v0.2, tested only against a fake `codex` binary |
-| Kimi CLI | `kimi -p` | context injection | planned (v0.5) |
+| Local models (Ollama, llama.cpp, vLLM, ...) | OpenAI-compatible `/v1/chat/completions` | conversation copied in memory | v0.5, tested only against a fake server ([setup](docs/configuration.md#local-models)) |
+| Kimi CLI | `kimi -p` | context injection | planned |
 | Gemini CLI, OpenCode, ... | | | [adapter PRs welcome!](#contributing) |
 
 ## Configuration
@@ -121,7 +122,7 @@ agent-mcts apply n2    # ...or pick a different branch
 Zero config required. When you need it, `.agent-mcts.toml`:
 
 ```toml
-agent = "claude"                  # or "codex"
+agent = "claude"                  # or "codex", or "openai" for a local model
 
 [value]
 command = "pytest tests/ -x -q"   # exit code + pass ratio → score in [0, 1]

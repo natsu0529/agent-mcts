@@ -68,12 +68,25 @@ class ClaudeConfig(BaseModel):
     allowed_tools: list[str] = Field(default_factory=list)
 
 
+class OpenAIConfig(BaseModel):
+    """The `openai` agent: any OpenAI-compatible chat endpoint, e.g. a local Ollama."""
+
+    base_url: str = "http://localhost:11434/v1"
+    api_key_env: str | None = None  # name of the variable holding the key, if any
+    temperature: float | None = Field(default=None, ge=0)  # default: the server's
+    max_tokens: int | None = Field(default=None, gt=0)
+    # Refuse to send more than this many characters of files, rather than let a
+    # server silently cut the prompt to its context length.
+    max_context_chars: int = Field(default=100_000, gt=0)
+
+
 class ProjectConfig(BaseModel):
     """Contents of .agent-mcts.toml. Everything is optional; zero-config must work."""
 
     agent: str = "claude"
     model: str | None = None
     claude: ClaudeConfig = Field(default_factory=ClaudeConfig)
+    openai: OpenAIConfig = Field(default_factory=OpenAIConfig)
     value: ValueConfig = Field(default_factory=ValueConfig)
     search: SearchConfig = Field(default_factory=SearchConfig)
 

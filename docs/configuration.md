@@ -3,12 +3,19 @@
 Zero config required. When you need it, `.agent-mcts.toml`:
 
 ```toml
-agent = "claude"                  # or "codex"
+agent = "claude"                  # or "codex", or "openai" (see "Local models")
 model = "haiku"                   # optional agent-model override
 
 [claude]
 timeout_s = 1200                  # wall-clock limit for each agent episode
 allowed_tools = ["Bash(go test *)"] # optional additional headless permissions
+
+[openai]                          # only for agent = "openai"
+base_url = "http://localhost:11434/v1"  # default: Ollama
+# api_key_env = "MY_API_KEY"      # name of the variable holding a key, if the server wants one
+# temperature = 0.8               # default: the server's
+# max_tokens = 8192
+# max_context_chars = 100000      # refuse to send more file text than this
 
 [value]
 command = "pytest tests/ -x -q"   # exit code + pass ratio → score in [0, 1]
@@ -74,6 +81,27 @@ It is an alternative to the judge, not an addition: turn on one of them. `agent-
 On the benchmark (two tasks with written specs, 20 runs, `haiku`), the answer a run returned beat that run's first attempt in 16 runs and fell behind it in 2, +4.8 points of hidden tests on average; with the judge it was 11 and 4. Writing three suites cost about $0.43 per run. See [the results](../bench/README.md#third-measurement-generated-tests-20-runs-per-setting).
 
 On a vague bug report the judge is the safer choice: there the generated tests could not tell attempts apart, and the answer was as good as the judge's only thanks to the rule above ([results](../bench/README.md#fourth-measurement-a-vague-bug-report)).
+
+## Local models
+
+`agent = "openai"` drives any OpenAI-compatible chat endpoint: Ollama, llama.cpp's `llama-server`, vLLM, LM Studio. It is meant for local models, where a single attempt leaves the most room to improve and extra attempts cost nothing but time.
+
+```bash
+ollama pull qwen2.5-coder:7b
+agent-mcts run "fix the failing date parser test" --agent openai --model qwen2.5-coder:7b
+```
+
+It works differently from the CLI agents, because small models are unreliable at driving file-editing tools:
+
+- One episode is one chat completion. The model gets the task and the text files of the attempt's worktree (tracked and untracked but not ignored; binaries are skipped and files over 50 KB are only named), and replies with every file it changes, in full, each as a `<File>path</File>` tag followed by a code block. agent-mcts writes those files; the value command then runs as usual. The model cannot run commands, so the evaluation feedback in revision prompts is all it sees of the tests.
+- A reply that changes no file, names a path outside the repository, or is cut off at the token limit counts as a failed attempt.
+- A revision continues a copy of its parent's conversation, kept in memory. After `agent-mcts resume` that memory is gone, and revisions start a fresh conversation over the parent's files.
+- The judge and the test writer use the same endpoint and model, and only read.
+- There is no dollar cost, so `max_nodes` is the budget. Token counts are shown when the server reports them.
+
+The whole repository goes into every prompt, so this suits small repositories. Mind the server's context length: **Ollama cuts prompts to it without an error**, and its default is small. Raise it (for example `OLLAMA_CONTEXT_LENGTH=32768 ollama serve`) to at least what your files need; agent-mcts refuses to send more than `max_context_chars` characters of files rather than let the model see half of them.
+
+For a server on another machine, set `base_url`; for one that wants a key, put the key in an environment variable and name it in `api_key_env`.
 
 ## Running in parallel
 
