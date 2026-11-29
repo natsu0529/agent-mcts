@@ -25,6 +25,7 @@ import time
 import urllib.error
 import urllib.request
 import uuid
+from dataclasses import dataclass
 from pathlib import Path, PurePosixPath
 from typing import Any, cast
 
@@ -34,7 +35,8 @@ DEFAULT_BASE_URL = "http://localhost:11434/v1"  # Ollama
 DEFAULT_MAX_CONTEXT_CHARS = 100_000
 MAX_FILE_BYTES = 50_000  # larger files (lock files, data) are listed but not sent
 
-_FILE_TAG = re.compile(r"<File>\s*(.*?)\s*</File>", re.IGNORECASE | re.DOTALL)
+# Lenient about the opening `<`: a 7B model wrote "```File>isoduration.py</File>".
+_FILE_TAG = re.compile(r"(?<![/\w])<?File>[ \t]*([^<>\n]+?)[ \t]*</File>", re.IGNORECASE)
 # Same rule as the test writer's parser: a fence closes only on a line of its own, with
 # at least as many backticks as it opened with, so files containing ``` survive.
 _CODE_BLOCK = re.compile(
@@ -69,10 +71,29 @@ READ_ONLY_SYSTEM_PROMPT = """\
 You are given a request and, if there are any, the files of a repository. You cannot run \
 commands or change files. Reply exactly as the request asks."""
 
+FORMAT_REMINDER = """\
+Reply format: write the code now, not a plan. For each file you create or change, put \
+its path in a <File> tag on a line of its own, then the complete file in one code block. \
+Files you leave out stay as they are."""
+
+FORMAT_RETRY = """\
+Your reply changed no file: it had no <File> tag with a path, followed by a code block \
+holding the complete file. Reply again with the code in that format: the <File> tag on \
+a line of its own, then the whole file in one code block, for each file you change."""
+
 _RESUME_NOTE = (
     "The files below already contain the parent attempt's changes; use the task and "
     "evaluation feedback as context."
 )
+
+
+@dataclass
+class _Turn:
+    reply: str
+    finish_reason: str | None
+    usage: TokenUsage | None
+    model: str | None
+    retries: int  # format retries this episode needed
 
 
 class OpenAICompatAdapter:
@@ -89,6 +110,7 @@ class OpenAICompatAdapter:
         temperature: float | None = None,
         max_tokens: int | None = None,
         max_context_chars: int = DEFAULT_MAX_CONTEXT_CHARS,
+        format_retries: int = 1,
     ) -> None:
         if not model:
             raise AdapterError(
@@ -103,6 +125,7 @@ class OpenAICompatAdapter:
         self.temperature = temperature
         self.max_tokens = max_tokens
         self.max_context_chars = max_context_chars
+        self.format_retries = format_retries
         # session id -> the conversation so far, without the system prompt and with the
         # file snapshots left out (every turn sends the current files instead).
         self._sessions: dict[str, list[dict[str, str]]] = {}
@@ -134,15 +157,17 @@ class OpenAICompatAdapter:
                 "cuts prompts to its context length without an error)."
             )
         user = f"{snapshot}\n\n{prompt}" if snapshot else prompt
+        if self.edits:
+            # Small models follow the end of the prompt far more reliably than the
+            # system prompt: without this, a 7B model mostly replied with a plan.
+            user = f"{user}\n\n{FORMAT_REMINDER}"
         system = EDIT_SYSTEM_PROMPT if self.edits else READ_ONLY_SYSTEM_PROMPT
         messages = [{"role": "system", "content": system}, *history]
         messages.append({"role": "user", "content": user})
 
         started = time.monotonic()
         try:
-            response = await asyncio.wait_for(
-                asyncio.to_thread(self._post, messages), timeout=self.timeout_s
-            )
+            turn = await asyncio.wait_for(self._converse(messages), timeout=self.timeout_s)
         except TimeoutError:
             exc = AdapterTimeout(
                 f"openai episode timed out after {self.timeout_s:.0f}s ({self.model} at "
@@ -153,15 +178,19 @@ class OpenAICompatAdapter:
             raise exc from None
         duration_s = time.monotonic() - started
 
-        reply, finish_reason = _reply(response)
+        reply, finish_reason, usage = turn.reply, turn.finish_reason, turn.usage
         session_id = uuid.uuid4().hex
+        # The history keeps the reply that counted, not the exchange about its format.
         self._sessions[session_id] = [
             *history,
             {"role": "user", "content": prompt},
             {"role": "assistant", "content": reply},
         ]
-        usage = _usage(response)
-        raw: dict[str, Any] = {"model": response.get("model"), "finish_reason": finish_reason}
+        raw: dict[str, Any] = {
+            "model": turn.model,
+            "finish_reason": finish_reason,
+            "format_retries": turn.retries,
+        }
 
         if finish_reason == "length":
             # Whatever came before the cut is an incomplete set of files.
@@ -206,6 +235,32 @@ class OpenAICompatAdapter:
             duration_s=duration_s,
             raw=raw,
         )
+
+    async def _converse(self, messages: list[dict[str, str]]) -> _Turn:
+        """One completion, plus up to `format_retries` more when an edit reply has no file."""
+        extra: list[dict[str, str]] = []
+        usage: TokenUsage | None = None
+        retries = self.format_retries if self.edits else 0
+        for attempt in range(retries + 1):
+            response = await asyncio.to_thread(self._post, [*messages, *extra])
+            reply, finish_reason = _reply(response)
+            step = _usage(response)
+            usage = step if usage is None else (usage + step if step else usage)
+            done = not self.edits or finish_reason == "length" or attempt == retries
+            if done or parse_file_blocks(reply)[0]:
+                model = response.get("model")
+                return _Turn(
+                    reply=reply,
+                    finish_reason=finish_reason,
+                    usage=usage,
+                    model=model if isinstance(model, str) else None,
+                    retries=attempt,
+                )
+            extra += [
+                {"role": "assistant", "content": reply},
+                {"role": "user", "content": FORMAT_RETRY},
+            ]
+        raise AssertionError("unreachable")  # the last attempt always returns
 
     def _post(self, messages: list[dict[str, str]]) -> dict[str, Any]:
         body: dict[str, Any] = {"model": self.model, "messages": messages, "stream": False}

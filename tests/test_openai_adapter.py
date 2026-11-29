@@ -15,6 +15,8 @@ import pytest
 
 from agent_mcts.adapters.base import AdapterError, AdapterTimeout
 from agent_mcts.adapters.openai_compat import (
+    FORMAT_REMINDER,
+    FORMAT_RETRY,
     OpenAICompatAdapter,
     api_key_from_env,
     parse_file_blocks,
@@ -135,7 +137,8 @@ def test_request_carries_model_files_and_task(server: FakeServer, repo: Path) ->
     assert "<File>" in request["messages"][0]["content"]
     user = server.user_message()
     assert "<File>app.py</File>" in user and "print('hi')" in user
-    assert user.rstrip().endswith("THE TASK")
+    assert "THE TASK" in user
+    assert user.endswith(FORMAT_REMINDER)  # small models follow the end best
 
 
 def test_api_key_is_sent_as_bearer(server: FakeServer, repo: Path) -> None:
@@ -179,7 +182,7 @@ def test_symlinked_directory_cannot_escape(server: FakeServer, repo: Path, tmp_p
 
 def test_reply_without_files_is_a_failed_episode(server: FakeServer, repo: Path) -> None:
     server.replies.append("I think you should change app.py to print hello.")
-    result = run(adapter(server).run_episode("task", repo))
+    result = run(adapter(server, format_retries=0).run_episode("task", repo))
     assert result.is_error
     assert "changed no file" in result.summary
     assert (repo / "app.py").read_text() == "print('hi')\n"
@@ -318,3 +321,46 @@ def test_api_key_env_must_be_set(monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.delenv("MY_KEY")
     with pytest.raises(AdapterError, match="MY_KEY"):
         api_key_from_env("MY_KEY")
+
+
+def test_a_reply_without_files_gets_one_follow_up(server: FakeServer, repo: Path) -> None:
+    server.replies += ["My plan: fix the greeting.", EDIT_REPLY]
+    result = run(adapter(server).run_episode("task", repo))
+
+    assert not result.is_error
+    assert (repo / "app.py").read_text() == "print('hello')\n"
+    assert result.raw["format_retries"] == 1
+    assert result.usage is not None and result.usage.input_tokens == 240  # both calls
+    follow_up = server.requests[1]["messages"]
+    assert [m["role"] for m in follow_up[-2:]] == ["assistant", "user"]
+    assert follow_up[-2]["content"] == "My plan: fix the greeting."
+    assert follow_up[-1]["content"] == FORMAT_RETRY
+
+
+def test_follow_ups_are_bounded(server: FakeServer, repo: Path) -> None:
+    server.replies += ["plan", "still a plan", "never asked"]
+    result = run(adapter(server, format_retries=1).run_episode("task", repo))
+    assert result.is_error
+    assert len(server.requests) == 2
+    assert result.raw["format_retries"] == 1
+
+
+def test_the_session_keeps_only_the_reply_that_counted(server: FakeServer, repo: Path) -> None:
+    agent = adapter(server)
+    server.replies += ["a plan", EDIT_REPLY, "<File>app.py</File>\n```\nB\n```\n"]
+    parent = run(agent.run_episode("root task", repo))
+    run(agent.run_episode("revise", repo, resume_session=parent.session_id))
+    history = [m["content"] for m in server.requests[2]["messages"][1:3]]
+    assert history == ["root task", EDIT_REPLY]
+
+
+def test_read_only_mode_never_follows_up(server: FakeServer, repo: Path) -> None:
+    server.replies.append("no files here")
+    run(adapter(server, edits=False).run_episode("Score it.", repo))
+    assert len(server.requests) == 1
+
+
+def test_parse_accepts_a_tag_missing_its_bracket() -> None:
+    files, rejected, _ = parse_file_blocks("```File>app.py</File>\n```\nX = 1\n```\n")
+    assert files == {"app.py": "X = 1\n"}
+    assert rejected == []

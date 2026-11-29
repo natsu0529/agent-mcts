@@ -219,6 +219,7 @@ def test_run_selects_openai_agent_with_its_config(
         "temperature": 0.7,
         "max_tokens": None,
         "max_context_chars": 5000,
+        "format_retries": 1,
     }
 
 

@@ -78,6 +78,9 @@ class OpenAIConfig(BaseModel):
     # Refuse to send more than this many characters of files, rather than let a
     # server silently cut the prompt to its context length.
     max_context_chars: int = Field(default=100_000, gt=0)
+    # When an edit reply holds no usable file, ask again in the same conversation
+    # this many times. Small models often answer with a plan or drop the tag.
+    format_retries: int = Field(default=1, ge=0)
 
 
 class ProjectConfig(BaseModel):

@@ -94,6 +94,7 @@ def _build_adapter(
             temperature=oa.temperature,
             max_tokens=oa.max_tokens,
             max_context_chars=oa.max_context_chars,
+            format_retries=oa.format_retries,
         )
     supported = ", ".join(SUPPORTED_AGENTS)
     raise AdapterError(f"unsupported agent `{agent_name}`. Choose one of: {supported}")

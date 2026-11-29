@@ -16,6 +16,7 @@ base_url = "http://localhost:11434/v1"  # default: Ollama
 # temperature = 0.8               # default: the server's
 # max_tokens = 8192
 # max_context_chars = 100000      # refuse to send more file text than this
+# format_retries = 1              # ask again when a reply holds no file (0: never)
 
 [value]
 command = "pytest tests/ -x -q"   # exit code + pass ratio → score in [0, 1]
@@ -94,7 +95,8 @@ agent-mcts run "fix the failing date parser test" --agent openai --model qwen2.5
 It works differently from the CLI agents, because small models are unreliable at driving file-editing tools:
 
 - One episode is one chat completion. The model gets the task and the text files of the attempt's worktree (tracked and untracked but not ignored; binaries are skipped and files over 50 KB are only named), and replies with every file it changes, in full, each as a `<File>path</File>` tag followed by a code block. agent-mcts writes those files; the value command then runs as usual. The model cannot run commands, so the evaluation feedback in revision prompts is all it sees of the tests.
-- A reply that changes no file, names a path outside the repository, or is cut off at the token limit counts as a failed attempt.
+- Small models often answer with a plan, or with code but no `<File>` tag. The reply format is restated at the end of every prompt, and a reply with no usable file gets one follow-up in the same conversation asking for the files (`format_retries`). On `qwen2.5-coder:7b` with the bench's ISO 8601 duration task, restating the format took replies that changed a file from 0 of 4 to 8 of 8.
+- A reply that still changes no file, names a path outside the repository, or is cut off at the token limit counts as a failed attempt.
 - A revision continues a copy of its parent's conversation, kept in memory. After `agent-mcts resume` that memory is gone, and revisions start a fresh conversation over the parent's files.
 - The judge and the test writer use the same endpoint and model, and only read.
 - There is no dollar cost, so `max_nodes` is the budget. Token counts are shown when the server reports them.
