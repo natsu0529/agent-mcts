@@ -88,10 +88,10 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 @pytest.fixture(autouse=True)
 def _time_limit():
     def _stop(signum, frame):
-        raise TimeoutError("test took longer than 5 seconds")
+        raise TimeoutError("test took longer than 1 second")
 
     signal.signal(signal.SIGALRM, _stop)
-    signal.setitimer(signal.ITIMER_REAL, 5)
+    signal.setitimer(signal.ITIMER_REAL, 1)
     try:
         yield
     finally:
