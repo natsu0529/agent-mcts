@@ -16,7 +16,14 @@ from rich.console import Console
 from rich.markup import escape
 
 from agent_mcts import __version__, project, tui, update_check
-from agent_mcts.adapters import AdapterError, AgentBackend, ClaudeCodeAdapter, CodexCliAdapter
+from agent_mcts.adapters import (
+    AdapterError,
+    AgentBackend,
+    ClaudeCodeAdapter,
+    CodexCliAdapter,
+    OpenAICompatAdapter,
+)
+from agent_mcts.adapters.openai_compat import api_key_from_env
 from agent_mcts.core import journal
 from agent_mcts.core.engine import SearchConfig, SearchEngine
 from agent_mcts.core.generated import (
@@ -41,7 +48,7 @@ app = typer.Typer(
 )
 console = Console()
 
-SUPPORTED_AGENTS = ("claude", "codex")
+SUPPORTED_AGENTS = ("claude", "codex", "openai")
 
 
 def _fail(message: str) -> NoReturn:
@@ -76,6 +83,19 @@ def _build_adapter(
         )
     if agent_name == "codex":
         return CodexCliAdapter(model=model or cfg.model, timeout_s=timeout_s)
+    if agent_name == "openai":
+        oa = cfg.openai
+        return OpenAICompatAdapter(
+            model=model or cfg.model,
+            base_url=oa.base_url,
+            api_key=api_key_from_env(oa.api_key_env),
+            timeout_s=timeout_s,
+            edits=not for_judge,  # the judge and the test writer only read
+            temperature=oa.temperature,
+            max_tokens=oa.max_tokens,
+            max_context_chars=oa.max_context_chars,
+            format_retries=oa.format_retries,
+        )
     supported = ", ".join(SUPPORTED_AGENTS)
     raise AdapterError(f"unsupported agent `{agent_name}`. Choose one of: {supported}")
 
@@ -115,7 +135,10 @@ def run(
     model: Annotated[str | None, typer.Option("--model", help="Agent model override.")] = None,
     agent: Annotated[
         str | None,
-        typer.Option("--agent", help="Agent backend to use: claude or codex."),
+        typer.Option(
+            "--agent",
+            help="Agent backend to use: claude, codex or openai (any OpenAI-compatible endpoint).",
+        ),
     ] = None,
     agent_timeout: Annotated[
         float | None,

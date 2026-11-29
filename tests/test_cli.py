@@ -184,6 +184,53 @@ def test_run_selects_codex_agent(project_repo: Path) -> None:
     assert FakeAdapter.last_allowed_tools == []
 
 
+class FakeOpenAIAdapter(FakeUnpricedAdapter):
+    kwargs: ClassVar[list[dict[str, object]]] = []
+
+    def __init__(self, **kwargs: object) -> None:
+        FakeOpenAIAdapter.kwargs.append(kwargs)
+
+    @property
+    def name(self) -> str:
+        return "openai"
+
+
+def test_run_selects_openai_agent_with_its_config(
+    project_repo: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.setattr(cli, "OpenAICompatAdapter", FakeOpenAIAdapter)
+    monkeypatch.setenv("LOCAL_KEY", "sk-local")
+    FakeOpenAIAdapter.kwargs = []
+    (project_repo / ".agent-mcts.toml").write_text(
+        'model = "qwen2.5-coder:7b"\n\n[openai]\nbase_url = "http://gpu-box:8000/v1"\n'
+        'api_key_env = "LOCAL_KEY"\ntemperature = 0.7\nmax_context_chars = 5000\n'
+    )
+
+    output = do_run(["--agent", "openai", "--agent-timeout", "42"])
+
+    assert "Agent: openai" in output
+    [kwargs] = FakeOpenAIAdapter.kwargs
+    assert kwargs == {
+        "model": "qwen2.5-coder:7b",
+        "base_url": "http://gpu-box:8000/v1",
+        "api_key": "sk-local",
+        "timeout_s": 42.0,
+        "edits": True,
+        "temperature": 0.7,
+        "max_tokens": None,
+        "max_context_chars": 5000,
+        "format_retries": 1,
+    }
+
+
+def test_run_with_openai_agent_and_no_model_fails_cleanly(project_repo: Path) -> None:
+    result = runner.invoke(
+        cli.app, ["run", "fix the widget", "-y", "--value", VALUE_CMD, "--agent", "openai"]
+    )
+    assert result.exit_code == 1
+    assert "needs a model" in result.output
+
+
 def test_run_rejects_unknown_agent(project_repo: Path) -> None:
     result = runner.invoke(
         cli.app, ["run", "fix the widget", "-y", "--value", VALUE_CMD, "--agent", "bogus"]

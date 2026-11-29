@@ -9,6 +9,7 @@ from agent_mcts.adapters.base import (
 )
 from agent_mcts.adapters.claude_code import ClaudeCodeAdapter, find_claude_binary
 from agent_mcts.adapters.codex_cli import CodexCliAdapter, find_codex_binary
+from agent_mcts.adapters.openai_compat import OpenAICompatAdapter
 
 __all__ = [
     "AdapterError",
@@ -17,6 +18,7 @@ __all__ = [
     "ClaudeCodeAdapter",
     "CodexCliAdapter",
     "EpisodeResult",
+    "OpenAICompatAdapter",
     "TokenUsage",
     "find_claude_binary",
     "find_codex_binary",
