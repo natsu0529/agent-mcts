@@ -147,7 +147,9 @@ Search hyperparameters are first-class: this is built by an MCTS researcher and 
 - [x] **v0.2** — Codex CLI adapter, episode-count budget for agents that report no dollar cost, recoverable timed-out and interrupted episodes
 - [x] **v0.3** — LLM-as-judge value fn, final head-to-head selection, sibling ranking, `resume`, parallel expansion, selection policy knobs
 - [x] **v0.4** — generated-tests value fn (`--generate-tests`), hidden-test benchmark in `bench/`
-- [ ] **v0.5** — Kimi CLI adapter, in-agent activation (`/tree` inside Claude Code via MCP), search-tree export + richer visualization, benchmark mode (same task, N agents, compare trees)
+- [ ] **v0.5** — local models: an OpenAI-compatible adapter for Ollama, llama.cpp and vLLM ([#50](https://github.com/natsu0529/agent-mcts/issues/50)), and a benchmark on them. Small models have headroom a single attempt leaves open and extra attempts cost only electricity, so this is where the question "does search beat best-of-N at the same budget?" can finally be answered with enough runs ([#43](https://github.com/natsu0529/agent-mcts/issues/43) adds the harder tasks). The result goes in the README whichever way it comes out
+- [ ] **v0.6** — what the v0.5 numbers point to: if search helps, an adaptive stop rule ([#38](https://github.com/natsu0529/agent-mcts/issues/38)) and search-tree export with richer visualization; if only the test-based selection helps, make that the headline and slim the search down to match
+- [ ] **Later** — Kimi CLI ([#2](https://github.com/natsu0529/agent-mcts/issues/2)) and Gemini CLI ([#3](https://github.com/natsu0529/agent-mcts/issues/3)) adapters, in-agent activation (`/tree` inside Claude Code via MCP), benchmark mode (same task, N agents, compare trees)
 
 ## Contributing
 
