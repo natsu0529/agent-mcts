@@ -91,6 +91,18 @@ the ones below. `run` also records the ID the model resolved to (`model_id`) and
 Claude Code version in each result, and the report pairs two runs only when both have the
 same `model_id`. Results made before 2026-11-27 have none.
 
+### Local models
+
+`--agent openai` runs the cells on a local model behind an OpenAI-compatible server (Ollama by default; `--base-url` for another). Its results go to `results/local/<model>/`, apart from the Claude runs, and so do the generated suites the baselines reuse.
+
+```bash
+OLLAMA_CONTEXT_LENGTH=32768 ollama serve
+python bench/run.py run --work /tmp/bench-local --agent openai --model qwen2.5-coder:7b --jobs 1
+python bench/run.py report --results bench/results/local/qwen2.5-coder-7b
+```
+
+A model tag can be pulled again as different weights, and Ollama cuts prompts to its context length without an error, so each result records `model_id` (the tag plus the first 12 characters of its digest), `parameter_size`, `quantization`, `context_length` (the one the server loaded the model with) and `server_version`. A server other than Ollama leaves these empty. Keep `--jobs` at 1 on a laptop: Ollama queues the requests anyway, and episodes that wait in the queue run into the timeout.
+
 ## Results so far
 
 `results/` holds one JSON file per run and `REPORT.md`, the output of `report` for each

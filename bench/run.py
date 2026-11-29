@@ -8,7 +8,15 @@ scores every node of every run.
     python bench/run.py run --work DIR [--reps 2] [--jobs 3] [--tasks ...] [--arms ...]
     python bench/run.py run --work DIR --arms single --tasks NEW --reps 5  # how hard is it?
     python bench/run.py collect-suites --work DIR  # keep the generated tests of past runs
-    python bench/run.py report [--tasks ...]
+    python bench/run.py report [--tasks ...] [--results DIR]
+
+Local models (`--agent openai`, any OpenAI-compatible server, Ollama by default) write
+their results to results/local/<model>/ unless --results says otherwise, so they never
+mix with the Claude runs in results/:
+
+    OLLAMA_CONTEXT_LENGTH=32768 ollama serve
+    python bench/run.py run --work DIR --agent openai --model qwen2.5-coder:7b --jobs 1
+    python bench/run.py report --results bench/results/local/qwen2.5-coder-7b
 
 `run` is resumable: a cell that already has a result file is skipped.
 
@@ -26,6 +34,7 @@ import subprocess
 import sys
 import tempfile
 import time
+import urllib.request
 import xml.etree.ElementTree as ET
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
@@ -264,6 +273,57 @@ def resolve_model(model: str) -> dict[str, str | None]:
     return {"model_id": model_id, "claude_version": version.strip() if version else None}
 
 
+DEFAULT_BASE_URL = "http://localhost:11434/v1"
+
+
+def resolve_local_model(model: str, base_url: str) -> dict[str, str | int | None]:
+    """What a local model is: its digest, size, quantization and the context it runs with.
+
+    The tag alone (`qwen2.5-coder:7b`) can be re-pulled as different weights, and the
+    context length is a server setting that silently truncates prompts, so a result
+    records all of these. Asked of Ollama's native API; other servers leave them None.
+    """
+    root = base_url.rstrip("/").removesuffix("/v1")
+
+    def call(path: str, body: dict | None = None) -> dict | None:
+        data = json.dumps(body).encode() if body is not None else None
+        request = urllib.request.Request(
+            root + path, data=data, headers={"Content-Type": "application/json"}
+        )
+        try:
+            with urllib.request.urlopen(request, timeout=300) as resp:
+                payload = json.loads(resp.read())
+        except (OSError, ValueError):
+            return None
+        return payload if isinstance(payload, dict) else None
+
+    # A one-word completion loads the model, so /api/ps can report its context length.
+    call(
+        "/v1/chat/completions",
+        {"model": model, "messages": [{"role": "user", "content": "OK"}], "max_tokens": 1},
+    )
+    info: dict[str, str | int | None] = {"base_url": base_url}
+    show = call("/api/show", {"model": model}) or {}
+    details = show.get("details") or {}
+    info["parameter_size"] = details.get("parameter_size")
+    info["quantization"] = details.get("quantization_level")
+    tags = call("/api/tags") or {}
+    digests = [m.get("digest") for m in tags.get("models") or [] if m.get("name") == model]
+    info["model_id"] = f"{model}@{digests[0][:12]}" if digests and digests[0] else None
+    loaded = [m for m in (call("/api/ps") or {}).get("models") or [] if m.get("name") == model]
+    info["context_length"] = loaded[0].get("context_length") if loaded else None
+    version = call("/api/version") or {}
+    info["server_version"] = f"ollama {version['version']}" if version.get("version") else None
+    return info
+
+
+def set_results(path: Path) -> None:
+    """Point results, and the suites kept next to them, at `path`."""
+    global RESULTS, SUITES
+    RESULTS = path
+    SUITES = path / "suites"
+
+
 def run_cell(
     task: str,
     arm: str,
@@ -271,7 +331,8 @@ def run_cell(
     work_root: Path,
     nodes: int,
     model: str,
-    resolved: dict[str, str | None] | None = None,
+    resolved: dict[str, str | int | None] | None = None,
+    agent: str = "claude",
 ) -> str:
     cell = f"{task}-{arm}-{rep}"
     result_path = RESULTS / f"{cell}.json"
@@ -303,11 +364,14 @@ def run_cell(
     )
     # Point pytest at tests/: agents leave scratch scripts such as test_manual.py at the
     # repo root, and one that fails on import would zero the reward of a good attempt.
-    (repo / ".agent-mcts.toml").write_text(
-        f'model = "{model}"\n\n[value]\n'
+    config = (
+        f'agent = "{agent}"\nmodel = "{model}"\n\n[value]\n'
         f'command = "{PYTHON} -m pytest -q -p no:cacheprovider tests"\n'
         f"{value}\n[search]\n{search}"
     )
+    if agent == "openai":
+        config += f'\n[openai]\nbase_url = "{(resolved or {}).get("base_url")}"\n'
+    (repo / ".agent-mcts.toml").write_text(config)
     git(repo, "init", "-q", "-b", "main")
     git(repo, "add", "-A")
     git(
@@ -338,6 +402,7 @@ def run_cell(
         rep=rep,
         wall_s=round(wall, 1),
         exit_code=proc.returncode,
+        agent=agent,
         model=model,
         max_nodes=nodes,
         **(resolved or {}),
@@ -346,7 +411,7 @@ def run_cell(
         print(f"{cell}: suites {keep_suites(task, rep, repo, result['run_id'])}", flush=True)
     if source_run is not None:
         result["suites_from"] = source_run
-    RESULTS.mkdir(exist_ok=True)
+    RESULTS.mkdir(parents=True, exist_ok=True)
     result_path.write_text(json.dumps(result, indent=2))
     return (
         f"{cell}: chose {result['chosen']} hidden {result['chosen_hidden']} in {wall / 60:.1f} min"
@@ -411,12 +476,31 @@ def cmd_run(args: argparse.Namespace) -> None:
     work_root = Path(args.work).resolve()
     work_root.mkdir(parents=True, exist_ok=True)
     cells = [(t, a, r) for r in range(1, args.reps + 1) for t in args.tasks for a in args.arms]
-    resolved = resolve_model(args.model)
-    print(
-        f"model {args.model} is {resolved['model_id'] or 'unknown'}; "
-        f"Claude Code {resolved['claude_version'] or 'unknown'}",
-        flush=True,
-    )
+    resolved: dict[str, str | int | None]
+    if args.agent == "openai":
+        if not args.model:
+            sys.exit("--agent openai needs --model, e.g. qwen2.5-coder:7b")
+        resolved = resolve_local_model(args.model, args.base_url)
+        set_results(Path(args.results) if args.results else local_results(args.model))
+        print(
+            f"model {resolved['model_id'] or args.model} "
+            f"({resolved['parameter_size'] or '?'}, {resolved['quantization'] or '?'}), "
+            f"context {resolved['context_length'] or 'unknown'}, "
+            f"{resolved['server_version'] or args.base_url}; results in {RESULTS}",
+            flush=True,
+        )
+        if not resolved["model_id"]:
+            sys.exit(f"{args.model} is not available at {args.base_url}")
+    else:
+        args.model = args.model or "claude-haiku-4-5"
+        if args.results:
+            set_results(Path(args.results))
+        resolved = resolve_model(args.model)
+        print(
+            f"model {args.model} is {resolved['model_id'] or 'unknown'}; "
+            f"Claude Code {resolved['claude_version'] or 'unknown'}",
+            flush=True,
+        )
     # best-of-n reuses the tests its `generated` cell writes, so it goes second.
     for batch in (
         [c for c in cells if c[1] not in BASELINE_ARMS],
@@ -424,11 +508,18 @@ def cmd_run(args: argparse.Namespace) -> None:
     ):
         with ThreadPoolExecutor(max_workers=args.jobs) as pool:
             futures = [
-                pool.submit(run_cell, t, a, r, work_root, args.nodes, args.model, resolved)
+                pool.submit(
+                    run_cell, t, a, r, work_root, args.nodes, args.model, resolved, args.agent
+                )
                 for t, a, r in batch
             ]
             for future in futures:
                 print(future.result(), flush=True)
+
+
+def local_results(model: str) -> Path:
+    slug = "".join(c if c.isalnum() or c in ".-_" else "-" for c in model)
+    return RESULTS / "local" / slug
 
 
 def cmd_collect_suites(args: argparse.Namespace) -> None:
@@ -479,7 +570,7 @@ def cmd_rescore(args: argparse.Namespace) -> None:
 def cmd_report(args: argparse.Namespace) -> None:
     from report import main as report_main
 
-    report_main(args.tasks)
+    report_main(args.tasks, Path(args.results) if args.results else None)
 
 
 def main() -> None:
@@ -493,7 +584,14 @@ def main() -> None:
     p.add_argument("--nodes", type=int, default=5)
     # A full ID, not the `haiku` alias: the alias moved to a newer model on which every
     # task here is solved in one attempt (see "Which model" in README.md).
-    p.add_argument("--model", default="claude-haiku-4-5")
+    # Default for claude: claude-haiku-4-5. Required for openai.
+    p.add_argument("--model")
+    p.add_argument("--agent", choices=["claude", "openai"], default="claude")
+    p.add_argument("--base-url", default=DEFAULT_BASE_URL, help="for --agent openai")
+    p.add_argument(
+        "--results",
+        help="results directory (default: results/, or results/local/<model>/ for --agent openai)",
+    )
     p.add_argument("--tasks", nargs="+", default=task_names())
     p.add_argument("--arms", nargs="+", default=[a for a in ARMS if a != "single"])
     p.set_defaults(fn=cmd_run)
@@ -508,6 +606,7 @@ def main() -> None:
     p.set_defaults(fn=cmd_rescore)
     p = sub.add_parser("report")
     p.add_argument("--tasks", nargs="+", help="only these tasks (default: all)")
+    p.add_argument("--results", help="results directory (default: results/)")
     p.set_defaults(fn=cmd_report)
     args = parser.parse_args()
     args.fn(args)
