@@ -1,0 +1,15 @@
+{
+  "suites": [
+    {
+      "path": "tests/test_agent_mcts_generated_1.py",
+      "content": "\nimport pytest\nfrom mdinline import render\n\ndef test_emphasis():\n    assert render(\"*Hello* **world**\") == \"<em>Hello</em> <strong>world</strong>\"\n\n\ndef test_code_span():\n    assert render(\"use `a*b` here\") == \"use <code>a*b</code> here\"\n\n\ndef test_html_is_escaped():\n    assert render(\"a < b & c\") == \"a &lt; b &amp; c\"\n\n\ndef test_newline_is_an_error():\n    with pytest.raises(ValueError):\n        render(\"one\\ntwo\")\n\n\ndef test_space_between_code_spans():\n    assert render(\"` a `b`\") == \"<code> a </code><code>b</code>\"\n\n\ndef test_backslash_escapes():\n    assert render(\"\\\\*not emphasis\\\\*\") == \"*not emphasis*\"\n    assert render(\"\\\\a*b\") == \"a*b\"\n\n\ndef test_emphasis_with_multiple_asterisks():\n    assert render(\"***a***\") == \"<em><strong>a</strong></em>\"\n    assert render(\"**a*\") == \"*<em>a</em>*\"\n\n\ndef test_code_spans_with_quotes():\n    assert render(\"use `a\\\"b` here\") == \"use <code>a&quot;b</code> here\"\n\n\n"
+    },
+    {
+      "path": "tests/test_agent_mcts_generated_3.py",
+      "content": "import pytest\nfrom mdinline import render\n\n\ndef test_empty_string():\n    assert render(\"\") == \"\"\n\n\ndef test_space_in_middle_of_text():\n    assert render(\"Hello world\") == \"Hello world\"\n\n\ndef test_leading_and_trailing_whitespace():\n    assert render(\"  Hello  world  \") == \"  Hello  world  \"\n\n\ndef test_backslash_escape_within_code_span():\n    assert render(\"`back\\\\ticks``\") == \"<code>back\\\\ticks</code>\"\n\n\ndef test_backslash_escape_outside_code_span():\n    assert render(\"\\\\not an escape\") == \"\\\\not an escape\"\n\n\ndef test_punctuation_followed_by_space_after_emphasis():\n    assert render(\"*Hello* **world**!\") == \"<em>Hello</em> <strong>world</strong>!\"\n\n\ndef test_code_span_with_leading_and_trailing_space():\n    assert render(\" use `a*b` here \") == \" use <code>a*b</code> here \"\n\n\ndef test_code_span_with_single_space_content():\n    assert render(\"` a `\") == \"<code>a</code>\"\n\n\ndef test_punctuation_before_emphasis_open_delimiter():\n    assert render(\"*Hello **world**\") == \"<em>Hello <strong>world</strong></em>\"\n\n\ndef test_underscore_used_for_emphasis_in_words():\n    assert render(\"snake_case_name\") == \"snake_case_name\"\n\n\ndef test_multiple_backspace_sequence_within_code_span():\n    assert render(\"`back\\\\*ticks\\\\``\") == \"<code>back\\\\*ticks\\\\*</code>\"\n\n\ndef test_complex_mixed_cases():\n    assert render(\"*complex **mixed** (underlined* and `back\\\\*ticks`)\") == \"<em>complex <strong>mixed</strong> (<em>underlined*</em> and <code>back\\\\*ticks</code>)</em>\"\n"
+    }
+  ],
+  "errors": [
+    "test writer's file does not compile: unterminated string literal (detected at line 17) (test_agent_mcts_generated_2.py, line 17)"
+  ]
+}

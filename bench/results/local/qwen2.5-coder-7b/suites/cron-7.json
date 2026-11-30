@@ -1,0 +1,15 @@
+{
+  "suites": [
+    {
+      "path": "tests/test_agent_mcts_generated_1.py",
+      "content": "import pytest\nfrom datetime import datetime\n\nfrom cronnext import next_run\n\n\n@pytest.mark.parametrize(\n    \"expr, after, expected\",\n    [\n        (\"* * * * *\", datetime(2025, 3, 10, 12, 0, 30), datetime(2025, 3, 10, 12, 1)),\n        (\"30 9 * * *\", datetime(2025, 3, 10, 10, 0), datetime(2025, 3, 11, 9, 30)),\n        (\"*/15 * * * *\", datetime(2025, 3, 10, 12, 16), datetime(2025, 3, 10, 12, 30)),\n        (\"0 0 1 * *\", datetime(2024, 12, 31, 18, 0), datetime(2025, 1, 1, 0, 0)),\n        (\"0 0 * 1 *\", datetime(2024, 12, 31, 18, 0), datetime(2025, 1, 1, 0, 0)),\n        (\"0 0 * * MON,WED,FRI\", datetime(2024, 12, 31, 18, 0), datetime(2024, 12, 31, 18, 0)),\n    ],\n)\ndef test_next_run(expr: str, after: datetime, expected: datetime):\n    result = next_run(expr, after)\n    assert result == expected\n\n\n# Error cases\n@pytest.mark.parametrize(\n    \"expr, after\",\n    [\n        (\"* * * *\", datetime(2025, 3, 10)),\n        (\"1,,2 9 * * *\", datetime(2025, 3, 10, 10, 0)),\n        (\"30-10 9 * * *\", datetime(2025, 3, 10, 10, 0)),\n        (\"*/0 * * * *\", datetime(2025, 3, 10, 12, 16)),\n        (\"-1 * * * *\", datetime(2025, 3, 10, 12, 16)),\n        (\"30 9 32 * *\", datetime(2025, 3, 10, 10, 0)),\n    ],\n)\ndef test_error_cases(expr: str, after: datetime):\n    with pytest.raises(ValueError):\n        next_run(expr, after)\n"
+    },
+    {
+      "path": "tests/test_agent_mcts_generated_2.py",
+      "content": "from datetime import datetime\n\nimport pytest\nfrom cronnext import next_run\n\n\n@pytest.mark.parametrize(\n    \"expr, after, expected\",\n    [\n        (\"* * * * *\", datetime(2025, 3, 10, 12, 0, 30), datetime(2025, 3, 10, 12, 1)),\n        (\"30 9 * * *\", datetime(2025, 3, 10, 10, 0), datetime(2025, 3, 11, 9, 30)),\n        (\"*/15 * * * *\", datetime(2025, 3, 10, 12, 16), datetime(2025, 3, 10, 12, 30)),\n        (\"0 0 29 2 *\", datetime(2021, 2, 28), datetime(2022, 2, 28)),\n        (\"0 0 29 2 *\", datetime(2024, 2, 28), datetime(2025, 2, 29)),\n        (\"* * * 31 2 *\", datetime(2024, 2, 28), datetime(2025, 2, 28)),  # Invalid date case\n        (\"0 0 1-7 * *\", datetime(2024, 1, 1), datetime(2024, 1, 9)),  # Day of week and day of month interaction\n        (\"0 0 * * MON-SAT\", datetime(2024, 1, 8), datetime(2024, 1, 9)),\n    ],\n)\ndef test_next_run(expr: str, after: datetime) -> None:\n    assert next_run(expr, after) == expected\n"
+    }
+  ],
+  "errors": [
+    "test writer reply had no code block"
+  ]
+}

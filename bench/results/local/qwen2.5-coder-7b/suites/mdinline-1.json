@@ -1,0 +1,15 @@
+{
+  "suites": [
+    {
+      "path": "tests/test_agent_mcts_generated_1.py",
+      "content": "import pytest\nfrom mdinline import render\n\n\ndef test_backslash_escapes():\n    assert render(\"\\*not emphasis\\*\") == \"*not emphasis*\"\n    assert render(\"\\\\.\") == \".\"\n    assert render(\"a\\\\ b c\") == \"a\\\\ b c\"\n\n\ndef test_code_span_with_leading_space():\n    assert render(\"`` a ``\") == \"<code>a</code>\"\n\n\ndef test_code_span_with_trailing_space():\n    assert render(\"``b ` ``\") == \"<code>b </code>\"\n\n    \ndef test_emphasis_and_code_span_overlap():\n    assert render(\"**a_`b`**c*\") == \"<strong>a_<code>b</code></strong>c*\"\n\n\ndef test_asterisk_inside_code_span():\n    assert render(\"`**bold**`\") == \"`<strong>bold</strong>`\"\n\n\ndef test_emphasis_not_closing_with_punctuation():\n    assert render(\"a*_b*.\") == \"a_<b>_.\"\n\n\ndef test_unmatched_closers():\n    assert render(\"**a*b**)c*d*e*f*\") == \"<em><strong>a<strong>b</strong></em>c<em><strong>d</strong><strong>e</strong></em>f<em>.</em>\"\n\n\ndef test_punctuation_inside_emphasis():\n    assert render(\"_**Hello, world!**.\") == \"_<em><strong>Hello, world!</strong></em>.\"\n\n\ndef test_special_character_escapes():\n    assert render(\"`a&b<c>d\\\"e\") == \"<code>a&amp;b&lt;c&gt;d&quot;e</code>\"\n\n\ndef test_code_span_in_emphasis():\n    assert render(\"*this `is` a**\") == \"<em>this <code>is<code> a<\\/code>*</em>\"\n"
+    },
+    {
+      "path": "tests/test_agent_mcts_generated_3.py",
+      "content": "import pytest\nfrom mdinline import render\n\n\ndef test_backslash_escape():\n    assert render(\"*Hello* **world**\") == \"<em>Hello</em> <strong>world</strong>\"\n    assert render(\"\\\\*not emphasis\\\\*\") == \"*not emphasis*\"\n\n\ndef test_multiple_asterisks_and_underscores():\n    assert render(\"**bold *and* italic**\") == \"<strong>bold <em>and</em> italic</strong>\"\n    assert render(\"__no italic__ in middle of word\") == \"__no italic__ in middle of word\"\n\n\ndef test_mixed_content():\n    assert (\n        render(\"*Hello `world`* **again**\")\n        == \"<em>Hello <code>world</code>*</em> <strong>again</strong>\"\n    )\n\ndef test_empty_code_span():\n    assert render(\"use ``a ` b`` here\") == \"use ``a ` b`` here\"\n    \ndef test_no_close_code_span():\n    assert render(\"use `a*b\") == \"use `a*b\"\n\n"
+    }
+  ],
+  "errors": [
+    "test writer's file does not compile: invalid syntax (test_agent_mcts_generated_2.py, line 18)"
+  ]
+}

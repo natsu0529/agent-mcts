@@ -1,0 +1,15 @@
+{
+  "suites": [
+    {
+      "path": "tests/test_agent_mcts_generated_2.py",
+      "content": "from datetime import datetime\n\nimport pytest\nfrom cronnext import next_run\n\n\ndef test_every_minute():\n    assert next_run(\"* * * * *\", datetime(2025, 3, 10, 12, 0, 30)) == datetime(2025, 3, 10, 12, 1)\n\n\ndef test_daily_at_time():\n    assert next_run(\"30 9 * * *\", datetime(2025, 3, 10, 10, 0)) == datetime(2025, 3, 11, 9, 30)\n\n\ndef test_step():\n    assert next_run(\"*/15 * * * *\", datetime(2025, 3, 10, 12, 16)) == datetime(2025, 3, 10, 12, 30)\n\n\ndef test_wrong_field_count():\n    with pytest.raises(ValueError):\n        next_run(\"* * * *\", datetime(2025, 3, 10))\n\n\ndef test_out_of_range():\n    with pytest.raises(ValueError):\n        next_run(\"$ 0 * * *\", datetime(2025, 3, 10))\n    with pytest.raises(ValueError):\n        next_run(\"0 $ * * *\", datetime(2025, 3, 10))\n\n\ndef test_reversed_range():\n    with pytest.raises(ValueError):\n        next_run(\"30-10 * * * *\", datetime(2025, 3, 10))\n    with pytest.raises(ValueError):\n        next_run(\"* 30-10 * * *\", datetime(2025, 3, 10))\n\n\ndef test_negative_step():\n    with pytest.raises(ValueError):\n        next_run(\"*/-1 * * * *\", datetime(2025, 3, 10))\n    with pytest.raises(ValueError):\n        next_run(\"* */-2 * * *\", datetime(2025, 3, 10))\n\n\ndef test_empty_value():\n    with pytest.raises(ValueError):\n        next_run(\"0 , 2 * * *\", datetime(2025, 3, 10))\n    with pytest.raises(ValueError):\n        next_run(\",0 2 * * *\", datetime(2025, 3, 10))\n\n\ndef test_step_at_end_of_range():\n    assert next_run(\"6,7,8,9,10/3 * * * *\", datetime(2025, 3, 10, 12, 7)) == datetime(2025, 3, 10, 12, 10)\n\n\ndef test_dow_or_dom_missing():\n    assert next_run(\"30 9 * * ?\", datetime(2025, 3, 10, 10, 0)) in {datetime(2025, 3, 11, 9, 30), datetime(2026, 2, 6, 9, 30)}\n    assert next_run(\"* * ? 3 ?\", datetime(2025, 3, 10)) in {datetime(2024, 1, 31, 23, 59), datetime(2024, 2, 28, 23, 59), datetime(2025, 2, 29, 23, 59)}\n\n\ndef test_dow_or_dom_not_match():\n    assert next_run(\"0 12 ? * MON\", datetime(2025, 3, 17)) == datetime(2025, 3, 18, 12)\n    assert next_run(\"0 12 ? * TUE\", datetime(2025, 3, 17), datetime(2025, 3, 18)) == datetime(2025, 3, 19, 12)\n\n\ndef test_specific_month():\n    assert next_run(\"30 9 * MAR ?\", datetime(2025, 4, 10)) == datetime(2026, 3, 31, 9, 30)\n"
+    },
+    {
+      "path": "tests/test_agent_mcts_generated_3.py",
+      "content": "\nfrom datetime import timedelta\n\n\ndef test_weekday_after_midnight():\n    assert next_run(\"0 0 * * *\", datetime(2025, 3, 14, 20)) == datetime(2025, 3, 15, 0)\n\n\ndef test_next_month_of_same_day():\n    assert next_run(\"0 0 1 * *\", datetime(2025, 3, 31)) == datetime(2025, 4, 1)\n\n\ndef test_overflow_hour_next_day():\n    assert next_run(\"60 * * * *\", datetime(2025, 3, 14)) == datetime(2025, 3, 15, 1)\n\n\ndef test_range_and_step():\n    assert next_run(\"1-7/2 12 * * *\", datetime(2025, 3, 14)) == datetime(2025, 3, 18, 12)\n"
+    }
+  ],
+  "errors": [
+    "test writer's file does not compile: expected '(' (test_agent_mcts_generated_1.py, line 111)"
+  ]
+}

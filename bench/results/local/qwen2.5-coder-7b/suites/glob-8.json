@@ -1,0 +1,15 @@
+{
+  "suites": [
+    {
+      "path": "tests/test_agent_mcts_generated_1.py",
+      "content": "from globmatch import match\n\ndef test_range_pattern():\n    assert match(\"a[0-9]b\", \"a1b\")\n    assert not match(\"a[0-9]b\", \"a2b\")\n\ndef test_braces_expansion():\n    assert match(\"{src,dist}/main.py\", \"src/main.py\")\n    assert match(\"{src,dist}/main.py\", \"dist/main.py\")\n    assert not match(\"{src,dist}/main.py\", \"lib/main.py\")\n\ndef test_escaped_characters():\n    assert match(\"a\\\\*b\", \"a*b\")\n    assert match(\"a\\\\\\\\b\", \"a\\\\b\")\n    assert match(\"\\\\[abc]\", \"[abc]\")\n\ndef test_hidden_files():\n    assert not match(\".gitignore\", \".gitignore\")\n    assert match(\".config\", \"config\")\n\ndef test_empty_pattern():\n    assert match(\"\", \"\")\n"
+    },
+    {
+      "path": "tests/test_agent_mcts_generated_2.py",
+      "content": "import pytest\n\nfrom globmatch import match\n\n\n@pytest.mark.parametrize(\n    \"pattern, path, expected\",\n    [\n        (\"src/main.py\", \"src/main.py\", True),\n        (\"*.py\", \"main.py\", True),\n        (\"*.py\", \"subdir/main.py\", False),\n        (\"**.py\", \"src/a/b/main.py\", True),\n        (\"a/**/b\", \"a/b/c/d/e/b\", True),\n        (\"**/\", \"a/b/c/d/e\", False),\n        (\"a/b/**/c\", \"a/b/x/y/z/c\", False),\n        (\"test*.*\", \"test1.txt\", True),\n        (\"test??.txt\", \"test02.txt\", True),\n        (\"[abc].txt\", \"b.txt\", True),\n        (\"[!abc].txt\", \"d.txt\", True),\n        (\"**.log\", \"logs/error.log\", True),\n        (\"!**/hidden.txt\", \"data/hidden.txt\", False),\n        (\"{src,docs}/*/*.md\", \"src/readme.md\", True),\n        (\"{}README.{py,md}\", \"README.md\", True),\n    ],\n)\ndef test_match(pattern: str, path: str, expected: bool) -> None:\n    assert match(pattern, path) == expected\n"
+    }
+  ],
+  "errors": [
+    "test writer's file does not compile: invalid syntax (test_agent_mcts_generated_3.py, line 34)"
+  ]
+}

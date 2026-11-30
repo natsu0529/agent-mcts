@@ -1,0 +1,17 @@
+{
+  "suites": [
+    {
+      "path": "tests/test_agent_mcts_generated_1.py",
+      "content": "from globmatch import match\n\n\ndef test_double_star_without_wildcard():\n    assert match(\"**/src/main.py\", \"project/src/main.py\")\n    assert match(\"project/**/main.py\", \"project/subdir/src/main.py\")\n\n\ndef test_hidden_file():\n    assert not match(\".gitignore\", \".idea/settings.xml\")\n    assert match(\".idea/**/settings.xml\", \".idea/workspace.xml\")\n\n\ndef test_braces_expansion():\n    assert match(\"{a,b,c}/file.txt\", \"a/file.txt\")\n    assert match(\"dir/{src,main}.py\", \"dir/main.py\")\n\ndef test_brace_group_error_cases():\n    with pytest.raises(ValueError):\n        match(\"\", \"\")\n        \n    with pytest.raises(ValueError):\n        match(\"{,\", \"\")\n\n\n"
+    },
+    {
+      "path": "tests/test_agent_mcts_generated_2.py",
+      "content": "from globmatch import match\n\n\ndef test_literal():\n    assert match(\"src/main.py\", \"src/main.py\")\n    assert not match(\"src/main.py\", \"src/main.pyc\")\n\n\ndef test_star_stays_in_segment():\n    assert match(\"src/*.py\", \"src/main.py\")\n    assert not match(\"src/*.py\", \"src/pkg/main.py\")\n\n\ndef test_question_mark():\n    assert match(\"file?.txt\", \"file1.txt\")\n    assert not match(\"file?.txt\", \"file.txt\")\n\n\ndef test_double_star():\n    assert match(\"src/**/main.py\", \"src/a/b/main.py\")\n    assert match(\"\", \"\")\n    assert not match(\"\", \"a\")\n    assert not match(\"a\", \"\")\n\n\n# Additional tests for different cases\ndef test_empty_pattern():\n    assert match(\"\", \"\")\n\n\ndef test_dot_segment():\n    assert match(\".file.txt\", \".file.txt\")\n\n\ndef test_braces():\n    assert match(\"{src,dist}/package.py\", \"src/package.py\")\n    assert not match(\"{src,dist}/package.py\", \"dist/package.py\")\n\ndef test_escaped_characters():\n    assert match(\"s\\\\r*c.txt\", \"src\\\\c.txt\")\n\n\ndef test_hidden_files():\n    assert not match(\".gitignore\", \".gitignore\")\n"
+    },
+    {
+      "path": "tests/test_agent_mcts_generated_3.py",
+      "content": "from globmatch import match\n\n\ndef test_braces():\n    assert match(\"a{,b}\", \"a\")\n    assert match(\"a{,b}\", \"ab\")\n    assert not match(\"a{,b}\", \"abc\")\n\n\ndef test_escaped_slash():\n    assert match(\"a/b\\\\c\", \"a/b\\\\c\")\n    assert not match(\"a/b\\\\c\", \"a/b/c\")\n\n\ndef test_hidden_file():\n    assert match(\".gitignore\", \".gitignore\")\n    assert not match(\"file.txt\", \".file.txt\")\n\n\ndef test_double_asterisk_across_segments():\n    assert match(\"**/src/main.py\", \"project/src/main.py\")\n    assert not match(\"**/src/main.py\", \"project/subdir/src/main.py\")\n\n\ndef test_braces_before_double_asterisk():\n    assert match(\"{a,}**/file.txt\", \"x/y/file.txt\")\n    assert not match(\"a{b,c}/**/file.txt\", \"x/y/file.txt\")\n\n"
+    }
+  ],
+  "errors": []
+}

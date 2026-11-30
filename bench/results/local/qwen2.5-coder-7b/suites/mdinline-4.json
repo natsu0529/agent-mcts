@@ -1,0 +1,12 @@
+{
+  "suites": [
+    {
+      "path": "tests/test_agent_mcts_generated_3.py",
+      "content": "import pytest\nfrom mdinline import render\n\ndef test_backslash_escapes():\n    assert render(\"*Hello* **world**\") == \"<em>Hello</em> <strong>world</strong>\"\n    assert render(\"use `a*b` here\") == \"use <code>a*b</code> here\"\n    assert render(\"snake_case_name\") == \"snake_case_name\"\n    assert render(\"**bold *and* italic**\") == \"<strong>bold <em>and</em> italic</strong>\"\n\ndef test_whitespace():\n    assert render(\"  Hello    \") == \"  Hello    \"\n    assert render(\"\\tHello\\n\") == \"\\tHello\\n\"\n\ndef test_punctuation():\n    assert render(\"!@#*()_+/=\") == \"!@#*()_+/=\"\n    assert render(\",,.,,\") == \",,.,\"\n\ndef test_code_span_with_spaces():\n    assert render(\"` a b `\") == \"<code>a b</code>\"\n    assert render(\"`a b  c`)\") == \"<code>a b  c`\"\n\ndef test_emphasis_inside_code_span():\n    assert render(\"``*emphasis* inside code``\") == \"<code>*emphasis* inside code</code>\"\n\ndef test_multiple_delimiter_runs():\n    assert render(\"*a* *b* *c*\") == \"<em>a</em> <em>b</em> <em>c</em>\"\n    assert render(\"**A** **B** **C**\") == \"<strong>A</strong> <strong>B</strong> <strong>C</strong>\"\n"
+    }
+  ],
+  "errors": [
+    "test writer's file does not compile: invalid syntax (test_agent_mcts_generated_1.py, line 6)",
+    "test writer's file does not compile: unterminated string literal (detected at line 26) (test_agent_mcts_generated_2.py, line 26)"
+  ]
+}

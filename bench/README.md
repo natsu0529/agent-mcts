@@ -106,7 +106,63 @@ A model tag can be pulled again as different weights, and Ollama cuts prompts to
 ## Results so far
 
 `results/` holds one JSON file per run and `REPORT.md`, the output of `report` for each
-measurement.
+measurement. Runs on local models are in `results/local/<model>/`, each with its own
+`REPORT.md`.
+
+### Eighth measurement: a 7B local model
+
+2026-11-30, `qwen2.5-coder:7b` (`qwen2.5-coder:7b@dae161e27b0e`, 7.6B, Q4_K_M, context
+32768) on Ollama 0.31.1, a MacBook Air (M5, 24 GB), `--jobs 1`. Five episodes, ten repeats
+of three arms on the four tasks where a 7B's first attempts varied most in a three-run
+scan: `cron`, `duration`, `glob` and `mdinline`. The others were left out because the
+first attempts sat at the floor (`deriv` 0%, `freebusy` and `semver` under 6%) or did not
+move from the unedited stub (`tablefmt`). 120 runs, 11 hours in all, no failed run.
+Results and report: [`results/local/qwen2.5-coder-7b/`](results/local/qwen2.5-coder-7b/REPORT.md).
+
+The first start was stopped after four runs and its results discarded: on `mdinline`
+most of the 168 hidden tests ran into the 5-second per-test limit, so scoring one attempt
+took up to 14 minutes. The limit is now 1 second; every reference passes well within it,
+and the slow attempts kept the same scores.
+
+The writer produced 94 of the 120 generated suites; the other 26 did not compile or had
+no code block. In one repeat (`mdinline` 5) all three failed, so all three arms of that
+repeat picked by the visible tests alone.
+
+Hidden score, mean of ten runs per task:
+
+| how the five episodes are spent | cron | duration | glob | mdinline | all 40 |
+|---|---:|---:|---:|---:|---:|
+| first attempt (each arm's) | 8-12% | 11-21% | 13-15% | 2-7% | 9-13% |
+| best-of-N: five first attempts, picked by generated tests | 30% | 27% | 48% | 15% | **30%** |
+| search with generated tests | 23% | 27% | 38% | 18% | **26%** |
+| sequential: one attempt, four revisions in a line | 17% | 29% | 22% | 8% | **19%** |
+
+Paired by task and repeat, 40 pairs (difference in hidden-test points with its 95%
+interval, runs won, two-sided sign test):
+
+| | difference | runs | p |
+|---|---:|---|---:|
+| search - best-of-N | -3.7 (-9.4 to +2.1) | 16 - 23 | 0.34 |
+| search - sequential | +7.5 (+1.0 to +13.9) | 25 - 11 | 0.03 |
+| best-of-N - sequential | +11.1 (+5.0 to +17.3) | 26 - 12 | 0.03 |
+
+What it shows:
+
+- Picking among five attempts by generated tests roughly tripled the 7B's hidden score:
+  from 10% for the first attempt to 30% with best-of-N (better in 31 of 40 runs, worse in
+  2) and 26% with the search. This is the result a local-model user can use.
+- The search was not distinguishable from best-of-N; if anything best-of-N was ahead, on
+  three of the four tasks. On Claude the two were also level (fifth and seventh
+  measurements).
+- Revisions did not help this model. A revision scored higher than its parent on the
+  hidden tests as often as lower (27 better, 27 worse in the search; 44 and 42 in the
+  sequential chain), so episodes spent revising were worth less than fresh first
+  attempts. That is why both best-of-N and the search beat the sequential chain.
+- The 7B's generated tests ranked attempts well despite the failed suites: for pairs of
+  attempts with different hidden scores, the higher reward went to the better one in 229
+  of 316 pairs in the search (24 the other way, 63 ties).
+- The scores stay low in absolute terms: the best attempt in any tree averaged 30-34%.
+  A model that revises better (14B and up) is the next thing to measure.
 
 ### Seventh measurement: two harder tasks on claude-haiku-4-5
 

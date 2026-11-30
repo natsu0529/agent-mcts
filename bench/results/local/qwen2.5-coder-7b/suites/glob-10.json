@@ -1,0 +1,15 @@
+{
+  "suites": [
+    {
+      "path": "tests/test_agent_mcts_generated_1.py",
+      "content": "from globmatch import match\n\n\ndef test_trailing_segment_separator():\n    assert match(\"src/\", \"src/\")\n    assert not match(\"src/\", \"src/main.py\")\n\n\ndef test_leading_period_in_path():\n    assert match(\".gitignore\", \".gitignore\")\n    assert not match(\".gitignore\", \"gitignore\")\n\n\ndef test_brace_expansion():\n    assert match(\"{a,b,c}/**/*.py\", \"a/subdir/main.py\")\n    assert match(\"{a,**}/b\", \"a/b\")\n    assert not match(\"a{,b}\", \"\")\n"
+    },
+    {
+      "path": "tests/test_agent_mcts_generated_3.py",
+      "content": "from globmatch import match\n\ndef test_empty_pattern():\n    assert match(\"\", \"\")\n\ndef test_trailing_slash_in_path():\n    assert not match(\"a\", \"a/\")\n\ndef test_leading_dot_match():\n    assert match(\".file.txt\", \".file.txt\")\n    assert not match(\".file.txt\", \"file.txt\")\n\ndef test_braces_alternatives():\n    assert match(\"{src,lib}/main.py\", \"src/main.py\")\n    assert match(\"{src,lib}/main.py\", \"lib/main.py\")\n    assert not match(\"{src,lib}/main.py\", \"other/main.py\")\n\ndef test_nested_braces():\n    assert match(\"{x,y{a,b}}/c\", \"x/c\")\n    assert match(\"{x,y{a,b}}/c\", \"y/a/c\")\n    assert match(\"{x,y{a,b}}/c\", \"y/b/c\")\n    assert not match(\"{x,y{a,b}}/c\", \"x/a/c\")\n\ndef test_escaped_characters():\n    assert match(\"file\\\\.txt\", \"file.txt\")\n    assert match(\"*foo\\\\*bar*\", \"*foo\\\\*bar*\")\n\ndef test_double_star_in_segment():\n    assert match(\"**/file.txt\", \"root/file.txt\")\n    assert not match(\"**/file.txt\", \"file.txt\")\n\n# Add more tests as needed to cover other cases from the spec\n"
+    }
+  ],
+  "errors": [
+    "test writer's file does not compile: invalid syntax (test_agent_mcts_generated_2.py, line 44)"
+  ]
+}

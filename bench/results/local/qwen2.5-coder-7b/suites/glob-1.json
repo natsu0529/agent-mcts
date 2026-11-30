@@ -1,0 +1,15 @@
+{
+  "suites": [
+    {
+      "path": "tests/test_agent_mcts_generated_1.py",
+      "content": "from globmatch import match\n\n\ndef test_no_pattern():\n    assert match(\"\", \"\")\n\n\ndef test_literal_star():\n    assert not match(\"*\", \"a\")\n    assert not match(\"b*\", \"ab\")\n\n\ndef test_double_star_before_segment():\n    assert match(\"**/a\", \"/x/y/z/a\")\n    assert not match(\"**/a\", \"/x/y/z/b\")\n\n\ndef test_brace_combinations():\n    assert match(\"f{oo,ba}r\", \"foo bar\")\n    assert match(\"f{oo,ba}r\", \"bar foo\")\n    assert match(\"{src/{main,test}}.py\", \"src/test.py\")\n\n"
+    },
+    {
+      "path": "tests/test_agent_mcts_generated_2.py",
+      "content": "from globmatch import match\n\ndef test_literal():\n    assert match(\"src/main.py\", \"src/main.py\")\n    assert not match(\"src/main.py\", \"src/main.pyc\")\n\ndef test_star_stays_in_segment():\n    assert match(\"src/*.py\", \"src/main.py\")\n    assert not match(\"src/*.py\", \"src/pkg/main.py\")\n\ndef test_question_mark():\n    assert match(\"file?.txt\", \"file1.txt\")\n    assert not match(\"file?.txt\", \"file.txt\")\n\ndef test_double_star():\n    assert match(\"src/**/main.py\", \"src/a/b/main.py\")\n\ndef test_braces():\n    assert match(\"a{,b}c\", \"ac\")\n    assert match(\"a{,b}c\", \"abc\")\n    assert not match(\"a{,b}c\", \"acb\")\n\ndef test_double_star_with_empty_segment():\n    assert match(\"**/main.py\", \"main.py\")\n    assert match(\"src/**/main.py\", \"src/a/b/main.py\")\n    assert match(\"src/**/main.py\", \"src/main.py\")\n\ndef test_hidden_files():\n    assert not match(\".hidden.txt\", \"hidden.txt\")\n    with pytest.raises(TimeoutError):\n        match(\"*.*\", \".hidden.txt\")\n\ndef test_case_sensitivity():\n    assert not match(\"file.txt\", \"FILE.TXT\")\n\ndef test_literal_in_braces():\n    assert match(\"{a,b\\\\*,c}\", \"b*\")\n\ndef test_trailing_double_star():\n    assert match(\"**\", \"\")\n"
+    }
+  ],
+  "errors": [
+    "test writer's file does not compile: expected '(' (test_agent_mcts_generated_3.py, line 6)"
+  ]
+}
