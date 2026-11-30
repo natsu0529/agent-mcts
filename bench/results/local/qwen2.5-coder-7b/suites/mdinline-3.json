@@ -1,0 +1,12 @@
+{
+  "suites": [
+    {
+      "path": "tests/test_agent_mcts_generated_3.py",
+      "content": "import pytest\nfrom mdinline import render\n\n\ndef test_backslash_escapes():\n    assert render(\"*Hello* \\\\**world**\") == \"<em>Hello</em> *<strong>world</strong>*\"\n    assert render(\"\\\\*not emphasis\\\\*\") == \"*not emphasis*\"\n\n\ndef test_space_in_code_span():\n    assert render(\"`` a b ``\") == \" &lt;code&gt;a b&lt;/code&gt;\"\n    assert render(\" `a  b` \") == \" <code>a  b</code> \"\n\n\ndef test_emphasis_with_punctuation():\n    assert render(\"start*emph.*end\") == \"start<em>emph.</em>end\"\n    assert render(\"start*_ emph_ *end\") == \"start<em>_ emph_</em>*end\"\n\n\ndef test_code_span_overlap():\n    assert render(\"`a`b`c`)d`)e\") == \"<code>a</code>b<code>c</code>)d)e\"\n\n\n@pytest.mark.parametrize(\n    \"text,expected\",\n    [\n        (\"snake_case_name\", \"snake_case_name\"),\n        (\"**bold *and* italic**, _emph_ and `code`\", \"<strong>bold <em>and* italic,</em></strong>, &lt;em&gt;emph&lt;/em&gt; and <code>code</code>\"),\n    ],\n)\ndef test_complex_cases(text, expected):\n    assert render(text) == expected\n"
+    }
+  ],
+  "errors": [
+    "test writer's file does not compile: unterminated string literal (detected at line 57) (test_agent_mcts_generated_1.py, line 57)",
+    "test writer's file does not compile: unmatched ')' (test_agent_mcts_generated_2.py, line 52)"
+  ]
+}

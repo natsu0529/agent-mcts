@@ -1,0 +1,15 @@
+{
+  "suites": [
+    {
+      "path": "tests/test_agent_mcts_generated_1.py",
+      "content": "import pytest\nfrom mdinline import render\n\n\ndef test_whitespace():\n    assert render(\"  Hello  \") == \"  Hello  \"\n    assert render(\"\\tHello\\t\") == \"\\tHello\\t\"\n    assert render(\"\\nHello\\n\") == \"<br>Hello<br>\"\n    assert render(\"& < > \\\"\") == \"&amp; &lt; &gt; &quot;\"\n\n\ndef test_punctuation():\n    for punc in \"\\\"!#$%&'()*+,-./:;<=>?@[\\\\]^_`{|}~\":\n        assert render(f\"Hello{punc}World\") == f\"Hello{punc}World\"\n\n\n# TODO: Add more tests for other emphasis and code span rules, as per CommonMark spec\n"
+    },
+    {
+      "path": "tests/test_agent_mcts_generated_3.py",
+      "content": "import pytest\nfrom mdinline import render\n\ndef test_backslash_escapes():\n    assert render(\"*Hello* **world\\***\") == \"<em>Hello</em> <strong>world*</strong>\"\n    assert render(\"\\\\*not emphasis\\\\*\") == \"*not emphasis*\"\n    assert render(\"use `a\\\\b` here\") == \"use <code>a\\\\b</code> here\"\n\ndef test_punctuation():\n    assert render(\"*Hello, world!*, **foo**: _bar_, __baz__\") == \"<em>Hello, world!, </em><strong>foo:</strong> <em>bar</em>, <strong>baz</strong>\"\n\ndef test_no_change():\n    assert render(\"snake_case_name\") == \"snake_case_name\"\n    assert render(\"__already bold__ and _already italic_\") == \"__already bold__ and _already italic_\"\n\ndef test_whitespace_preservation():\n    assert render(\"   leading space\") == \"leading space\"\n    assert render(\"space trailing  \",) == \"space trailing\"\n\ndef test_strikethrough():\n    assert render(\"~~strikethrough~~\") == \"<del>strikethrough</del>\"\n"
+    }
+  ],
+  "errors": [
+    "test writer's file does not compile: invalid syntax (test_agent_mcts_generated_2.py, line 11)"
+  ]
+}

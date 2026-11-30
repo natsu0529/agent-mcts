@@ -1,0 +1,17 @@
+{
+  "suites": [
+    {
+      "path": "tests/test_agent_mcts_generated_1.py",
+      "content": "import pytest\nfrom mdinline import render\n\ndef test_backslashes():\n    assert render(\"\\\\*not emphasis\\\\*\") == \"*not emphasis*\"\n    assert render(\"use `a*b` here\\\\\\\\\") == \"use <code>a*b</code> here\\\\\"\n\n@pytest.mark.parametrize(\n    \"text, expected\", [\n        (\"``a ` b`` ```\", \"<code>a ` b</code>\"),\n        (\"**bold *and* italic**\", \"<strong>bold <em>and</em> italic</strong>\"),\n    ]\n)\ndef test_code_spans_with_extra_space(text: str, expected: str):\n    assert render(text) == expected\n\ndef test_snake_case():\n    assert render(\"snake_case_name\") == \"snake_case_name\"\n\n@pytest.mark.parametrize(\n    \"text,expected\", [\n        (\"*a `*` b*\", \"<em>a <code>*</code> b</em>\"),\n        (r\"\\` \\*and\\*\", r\"*<code>\\*</code> and*</em>\"),\n    ]\n)\ndef test_mixed_delimiters(text: str, expected: str):\n    assert render(text) == expected\n"
+    },
+    {
+      "path": "tests/test_agent_mcts_generated_2.py",
+      "content": "import pytest\nfrom mdinline import render\n\ndef test_normal_text():\n    assert render(\"No Markdown here\") == \"No Markdown here\"\n\ndef test_leading_and_trailing_whitespace():\n    assert render(\"  Leading and trailing whitespace  \") == \"  Leading and trailing whitespace  \"\n\ndef test_backslash_escapes():\n    assert render(\"*Hello* \\\\**world**\") == \"*Hello<em>**world</em>*\"\n"
+    },
+    {
+      "path": "tests/test_agent_mcts_generated_3.py",
+      "content": "import pytest\nfrom mdinline import render\n\n\ndef test_emphasis():\n    assert render(\"*Hello* **world**\") == \"<em>Hello</em> <strong>world</strong>\"\n\n\ndef test_code_span():\n    assert render(\"use `a*b` here\") == \"use <code>a*b</code> here\"\n\n\ndef test_html_is_escaped():\n    assert render(\"a < b & c\") == \"a &lt; b &amp; c\"\n\n\ndef test_newline_is_an_error():\n    with pytest.raises(ValueError):\n        render(\"one\\ntwo\")\n\n\ndef test_whitespace_handling():\n    assert render(\"\\tHello  world\\t\") == \"\\t<em>Hello</em> &nbsp;<strong>world</strong>\\t\"\n    assert render(\"   snake_case_name   \") == \"   snake_case_name   \"\n    assert render(\"**bold *and* italic**\") == \"<strong>bold <em>and</em> italic</strong>\"\n\n\ndef test_backslash_escapes():\n    assert render(\"\\\\*not emphasis\\\\*\") == \"*not emphasis*\"\n"
+    }
+  ],
+  "errors": []
+}

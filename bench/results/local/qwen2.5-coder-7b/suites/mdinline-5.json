@@ -1,0 +1,8 @@
+{
+  "suites": [],
+  "errors": [
+    "test writer's file does not compile: invalid syntax (test_agent_mcts_generated_1.py, line 2)",
+    "test writer's file does not compile: unterminated string literal (detected at line 41) (test_agent_mcts_generated_2.py, line 41)",
+    "test writer's file does not compile: unterminated string literal (detected at line 6) (test_agent_mcts_generated_3.py, line 6)"
+  ]
+}

@@ -1,0 +1,15 @@
+{
+  "suites": [
+    {
+      "path": "tests/test_agent_mcts_generated_2.py",
+      "content": "# Placeholder for example tests\n# No actual tests provided in the instruction\n"
+    },
+    {
+      "path": "tests/test_agent_mcts_generated_3.py",
+      "content": "from datetime import datetime\n\nimport pytest\nfrom cronnext import next_run\n\n\n@pytest.mark.parametrize(\n    \"expr, after, expected\",\n    [\n        (\"* * * * *\", datetime(2025, 3, 10, 12, 0, 30), datetime(2025, 3, 10, 12, 1)),\n        (\"30 9 * * *\", datetime(2025, 3, 10, 10, 0), datetime(2025, 3, 11, 9, 30)),\n        (\"*/15 * * * *\", datetime(2025, 3, 10, 12, 16), datetime(2025, 3, 10, 12, 30)),\n        (\"* * * * MON,TUE,WED\", datetime(2025, 3, 10, 12, 0, 30), datetime(2025, 3, 11, 12, 0)),\n        (\"* * * * JUN,JUL,AUG\", datetime(2024, 11, 30, 12, 0, 30), datetime(2025, 6, 1, 12, 0)),\n        (\"15 3 15 * *\", datetime(2024, 11, 30, 23, 59, 59), datetime(2025, 3, 15, 15, 0)),\n        (\"45 7 Mon * *\", datetime(2024, 8, 5, 23, 59, 59), datetime(2025, 1, 4, 7, 45)),\n    ],\n)\ndef test_next_run(expr: str, after: datetime, expected: datetime):\n    assert next_run(expr, after) == expected\n\n\ndef test_wrong_field_count():\n    with pytest.raises(ValueError):\n        next_run(\"* * * *\", datetime(2025, 3, 10))\n\n\ndef test_out_of_range_value():\n    with pytest.raises(ValueError):\n        next_run(\"60 9 * * *\", datetime(2025, 3, 10))\n\n\n@pytest.mark.parametrize(\n    \"expr, after\",\n    [\n        (\"1-1 * * * *\", datetime(2025, 1, 1)),\n        (\"* 24 * * *\", datetime(2025, 1, 1, 23, 59)),\n        (\"* 0-1 * * *\", datetime(2025, 1, 1)),\n    ],\n)\ndef test_reversed_range(expr: str, after: datetime):\n    with pytest.raises(ValueError):\n        next_run(expr, after)\n\n\n@pytest.mark.parametrize(\n    \"expr\",\n    [\n        \"*/0 * * * *\",\n        \"-5 * * * *\",\n        \"* /-5 * * *\",\n        \"* */2/ * * *\",\n        \"30 9 * FEB,AUG,Sep *\",\n    ],\n)\ndef test_invalid_step(expr: str):\n    with pytest.raises(ValueError):\n        next_run(expr, datetime(2025, 1, 1))\n\n\ndef test_never_fires():\n    with pytest.raises(ValueError):\n        next_run(\"0 0 30 2 *\", datetime(2025, 1, 31))\n"
+    }
+  ],
+  "errors": [
+    "test writer's file does not compile: '(' was never closed (test_agent_mcts_generated_1.py, line 22)"
+  ]
+}

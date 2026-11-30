@@ -1,0 +1,17 @@
+{
+  "suites": [
+    {
+      "path": "tests/test_agent_mcts_generated_1.py",
+      "content": "from datetime import datetime\n\nimport pytest\nfrom isoduration import add_duration\n\n\ndef test_invalid_syntax():\n    with pytest.raises(ValueError):\n        add_duration(datetime(2025, 3, 10), \"P-1Y\")\n\n\nwith pytest.raises(ValueError):\n        add_duration(datetime(2025, 3, 10), \"P0Y1M1D\")\n\n\nwith pytest.raises(ValueError):\n        add_duration(datetime(2025, 3, 10), \"P1D2H\")\n"
+    },
+    {
+      "path": "tests/test_agent_mcts_generated_2.py",
+      "content": "from datetime import datetime, timedelta\n\n\ndef test_minutes():\n    assert add_duration(datetime(2025, 3, 10, 8), \"PT30M\") == datetime(2025, 3, 10, 8, 30)\n\n\ndef test_seconds():\n    assert add_duration(datetime(2025, 3, 10, 8, 30), \"PT30S\") == datetime(2025, 3, 10, 8, 30, 30)\n\n\ndef test_weeks_and_days():\n    assert add_duration(datetime(2025, 3, 10), \"P2W3D\") == datetime(2025, 4, 1)\n\n\ndef test_negative_minutes_seconds():\n    assert add_duration(datetime(2025, 3, 10, 8, 30), \"-PT1H\") == datetime(2025, 3, 9, 7, 30)\n    assert add_duration(datetime(2025, 3, 10, 8, 30), \"-PT1M\") == datetime(2025, 3, 9, 8, 29)\n\n\ndef test_negative_weeks_days():\n    assert add_duration(datetime(2025, 4, 1), \"-P2W\") == datetime(2025, 3, 7)\n    assert add_duration(datetime(2025, 4, 1), \"-P3D\") == datetime(2025, 3, 29)\n\n\ndef test_negative_year_month():\n    assert add_duration(datetime(2024, 3, 15), \"P-1Y\") == datetime(2023, 3, 15)\n    assert add_duration(datetime(2024, March, 8), \"P-1M\") == datetime(2023, 2, 8)\n\n\ndef test_fractional_months():  \n    # Assuming monthly calculation is done as exact multiples of calendar months\n    last_day_of_february_2024 = datetime(2024, February, 29)\n    assert add_duration(last_day_of_february_2024, \"P1M\") == datetime(2024, March, 31)\n\n\ndef test_invalid_syntax():\n    with pytest.raises(ValueError):\n        add_duration(datetime(2025, 3, 10), \"X\")\n\n\n"
+    },
+    {
+      "path": "tests/test_agent_mcts_generated_3.py",
+      "content": "from datetime import datetime, timedelta\n\ndef test_basic_cases():\n    assert add_duration(datetime(2025, 3, 1), \"P2M2D\") == datetime(2025, 5, 3)\n    assert add_duration(datetime(2025, 3, 1), \"PT1H15M\") == datetime(2025, 3, 1, 1, 15)\n    assert add_duration(datetime(2025, 3, 1), \"-P5W-1D\") == datetime(2025, 2, 24)\n\ndef test_leap_year():\n    assert add_duration(datetime(2024, 2, 29), \"P2M\") == datetime(2024, 4, 30)\n\ndef test_boundary_conditions():\n    assert add_duration(datetime(2025, 12, 31), \"P1D\") == datetime(2026, 1, 1)\n    assert add_duration(datetime(2025, 12, 31), \"-P1D\") == datetime(2025, 12, 30)\n\ndef test_invalid_values():\n    with pytest.raises(ValueError):\n        add_duration(datetime(2025, 3, 1), \"P1X\")\n    with pytest.raises(ValueError):\n        add_duration(datetime(2025, 3, 1), \"PT1.2M\")\n\ndef test_fractions():\n    assert add_duration(datetime(2025, 3, 1), \"P0.5D\") == datetime(2025, 3, 1, 12, 0)\n    assert add_duration(datetime(2024, 2, 1), \"PT0.5H\") == datetime(2024, 2, 1, 9, 0)\n\ndef test_microsecond_precision():\n    now = datetime.now()\n    assert add_duration(now, \"P0.000001D\") < datetime.now() + timedelta(microseconds=1)\n"
+    }
+  ],
+  "errors": []
+}
