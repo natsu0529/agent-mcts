@@ -205,8 +205,8 @@ def same_budget_against(runs: list[dict], baseline: str, name: str, how: str) ->
         print(f"\nNot paired ({len(excluded)}): " + "; ".join(excluded) + ".")
 
 
-def main(tasks: list[str] | None = None) -> None:
-    runs = [json.loads(p.read_text()) for p in RESULTS.glob("*.json")]
+def main(tasks: list[str] | None = None, results: Path | None = None) -> None:
+    runs = [json.loads(p.read_text()) for p in (results or RESULTS).glob("*.json")]
     runs.sort(key=lambda r: (r["task"], r["arm"], r["rep"]))
     if tasks:
         runs = [r for r in runs if r["task"] in tasks]
