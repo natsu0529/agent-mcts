@@ -2,7 +2,8 @@
 
 Policy summary (see docs/design.md):
 - one node expansion = one complete agent episode over an isolated worktree
-- expand-first with fixed widths (root_width diverse attempts, refine_width revisions)
+- expand-first with fixed widths (root_width diverse attempts, refine_width revisions),
+  or adaptive widening: a bandit chooses first attempt vs revision per expansion
 - UCT descent with c = sqrt(2) by default; failed episodes back up 0
 - anytime: every state change is journaled, so Ctrl-C leaves a valid tree
 """
@@ -11,6 +12,7 @@ from __future__ import annotations
 
 import asyncio
 import math
+import random
 from collections.abc import Callable
 from pathlib import Path
 from typing import Literal
@@ -20,7 +22,7 @@ from pydantic import BaseModel, Field
 from agent_mcts.adapters.base import AdapterError, AdapterTimeout, AgentBackend
 from agent_mcts.core import journal, prompts
 from agent_mcts.core.judge import FinalSelector, SiblingRanker
-from agent_mcts.core.model import Node, NodeStatus, TokenUsage, Tree
+from agent_mcts.core.model import Expansion, Node, NodeStatus, TokenUsage, Tree
 from agent_mcts.core.value import Evaluation, ValueFunction
 from agent_mcts.core.worktree import GitError, WorktreeManager
 
@@ -65,6 +67,15 @@ class SearchConfig(BaseModel):
     # selection, against its backed-up value. Only matters when siblings are ranked.
     sibling_weight: float = Field(default=0.5, ge=0, le=1)
 
+    # How the episode budget is split between first attempts and revisions. "fixed"
+    # fills every node up to its width. "adaptive" chooses at each expansion between a
+    # new first attempt (widen) and a revision (deepen), from how often each kind has
+    # beaten the best reward in the tree so far; `root_width` and `refine_width` become
+    # upper bounds. A model whose revisions do not pay drifts toward best-of-N.
+    widen: Literal["fixed", "adaptive"] = "fixed"
+    widen_rule: Literal["thompson", "ucb1"] = "thompson"
+    widen_start: int = Field(default=2, ge=1)  # first attempts made before choosing
+
 
 class SearchEngine:
     """Runs one search, expanding up to `config.parallelism` nodes at a time.
@@ -102,6 +113,9 @@ class SearchEngine:
         self.sibling_ranker = sibling_ranker  # optional ranking within sibling groups
         self._rank_locks: dict[str, asyncio.Lock] = {}
         self._ranked_groups: dict[str, frozenset[str]] = {}
+        # The adaptive-widening choice behind the last pick, keyed by the parent it
+        # picked; `_begin` stores it on the node it creates under that parent.
+        self._expansion: tuple[str, Expansion] | None = None
 
     @property
     def total_cost_usd(self) -> float:
@@ -347,17 +361,106 @@ class SearchEngine:
         """The node the policy would expand now; None when nothing can be expanded."""
         return self._select()
 
+    @property
+    def planned_expansion(self) -> Expansion | None:
+        """The adaptive-widening choice behind the last `next_to_expand`, if any."""
+        return self._expansion[1] if self._expansion is not None else None
+
     def _select(self) -> Node | None:
         root = self.tree.root
+        self._expansion = None
         if root is None:
             return None
+        if self.config.widen == "adaptive":
+            return self._select_adaptive(root)
         if self.config.selection == "global":
             return self._select_global()
         return self._select_descending(root)
 
-    def _select_global(self) -> Node | None:
+    # -- adaptive widening ---------------------------------------------------
+
+    def _select_adaptive(self, root: Node) -> Node | None:
+        """Widen (a first attempt under the root) or deepen (a revision), as a bandit.
+
+        Which attempt to revise is still chosen by the configured selection; only the
+        choice between the two kinds of expansion is new.
+        """
+        can_widen = self._can_expand(root)
+        revise = self._select_revision(root)
+        if not can_widen and revise is None:
+            return None
+        stats = self.arm_stats()
+        started = len(self.tree.children(root.id))
+        if can_widen and started < self.config.widen_start:
+            arm, rule = "widen", "start"
+        elif revise is None:
+            arm, rule = "widen", "only"
+        elif not can_widen:
+            arm, rule = "deepen", "only"
+        else:
+            arm, rule = self._choose_arm(stats), self.config.widen_rule
+        parent = root if arm == "widen" else revise
+        assert parent is not None
+        self._expansion = (parent.id, Expansion(arm=arm, rule=rule, **stats))
+        return parent
+
+    def _select_revision(self, root: Node) -> Node | None:
+        """The attempt the configured selection would revise, leaving the root out."""
+        if self.config.selection == "global":
+            return self._select_global(include_root=False)
+        viable = [c for c in self.tree.children(root.id) if self._subtree_has_capacity(c)]
+        if not viable:
+            return None
+        return self._select_descending(max(viable, key=lambda c: self._uct(root, c)))
+
+    def arm_stats(self) -> dict[str, int]:
+        """Trials and wins of each arm over the finished attempts.
+
+        An attempt wins when its reward beats the best reward among the root baseline
+        and the attempts created before it. Creation order stands in for finishing
+        order, which differs only when episodes run in parallel.
+        """
+        stats = {"widen_wins": 0, "widen_trials": 0, "deepen_wins": 0, "deepen_trials": 0}
+        root = self.tree.root
+        best = (root.reward or 0.0) if root is not None else 0.0
+        for node in self.tree.nodes.values():
+            if node.parent_id is None or node.status not in (
+                NodeStatus.EVALUATED,
+                NodeStatus.FAILED,
+            ):
+                continue
+            arm = "widen" if node.parent_id == (root.id if root else None) else "deepen"
+            reward = node.reward or 0.0
+            stats[f"{arm}_trials"] += 1
+            if reward > best + 1e-9:
+                stats[f"{arm}_wins"] += 1
+            best = max(best, reward)
+        return stats
+
+    def _choose_arm(self, stats: dict[str, int]) -> Literal["widen", "deepen"]:
+        wins = (stats["widen_wins"], stats["deepen_wins"])
+        trials = (stats["widen_trials"], stats["deepen_trials"])
+        if self.config.widen_rule == "ucb1":
+            if 0 in trials:
+                return "widen" if trials[0] == 0 else "deepen"
+            total = math.log(sum(trials))
+            scores = [w / n + math.sqrt(2 * total / n) for w, n in zip(wins, trials, strict=True)]
+        else:
+            # Seeded by the run and the tree's size, so a resumed run makes the same
+            # choices and the policy stays a function of the tree.
+            rng = random.Random(f"{self.tree.meta.run_id}:{len(self.tree.nodes)}")
+            scores = [rng.betavariate(1 + w, 1 + n - w) for w, n in zip(wins, trials, strict=True)]
+        return "widen" if scores[0] >= scores[1] else "deepen"
+
+    # -- selection policies --------------------------------------------------
+
+    def _select_global(self, *, include_root: bool = True) -> Node | None:
         """Best expandable node anywhere in the tree, each scored against its parent."""
-        candidates = [n for n in self.tree.nodes.values() if self._can_expand(n)]
+        candidates = [
+            n
+            for n in self.tree.nodes.values()
+            if self._can_expand(n) and (include_root or n.parent_id is not None)
+        ]
         if not candidates:
             return None
 
@@ -410,8 +513,12 @@ class SearchEngine:
                 parent_id=parent.id,
                 status=NodeStatus.RUNNING,
                 prompt=prompt,
+                expansion=self._expansion[1]
+                if self._expansion is not None and self._expansion[0] == parent.id
+                else None,
             )
         )
+        self._expansion = None
         self._journal([node])
         try:
             workdir = self.worktrees.create(node.id, base=parent.branch)

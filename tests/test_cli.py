@@ -659,3 +659,13 @@ def test_long_final_comparison_reasoning_is_clipped_in_the_run_summary(
     assert "Final comparison: n2 chosen over n1. n2 is tidier." in summary
     assert "THE END" not in summary and "full text: agent-mcts show" in summary
     assert "THE END" in " ".join(runner.invoke(cli.app, ["show"]).output.split())
+
+
+def test_show_explains_an_adaptive_expansion(project_repo: Path) -> None:
+    (project_repo / ".agent-mcts.toml").write_text('[search]\nwiden = "adaptive"\n')
+    do_run(["-n", "1"])
+
+    node_view = runner.invoke(cli.app, ["show", "n1"])
+    assert node_view.exit_code == 0, node_view.output
+    text = " ".join(node_view.output.split())
+    assert "first attempt (widen), one of the first attempts made before choosing" in text

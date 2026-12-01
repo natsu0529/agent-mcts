@@ -62,6 +62,29 @@ with spare width. Three settings change that, all off by default.
 - **`give_up_after`** stops revising a line of attempts once its last N nodes all scored
   below `low_reward`.
 
+## Adaptive widening
+
+With fixed widths the tree's shape is set before the search starts: with five episodes
+and the defaults it always writes three first attempts and spends two on revisions. On a
+7B local model revisions scored higher than their parents as often as lower, and the
+search lost to best-of-N at the same budget (#56). `widen = "adaptive"` (#58) lets the
+search find out how much revisions pay on the task and model at hand.
+
+- **Two arms.** At each expansion the search either widens (a new first attempt under the
+  root) or deepens (a revision). Which attempt to revise is still chosen by the
+  configured selection; only the choice between the two kinds is new.
+- **Arm reward.** A finished attempt pays 1 when its reward beats the best among the
+  baseline and the attempts created before it, else 0; a failed attempt pays 0.
+  Rewards come from the value function only.
+- **Choice.** Thompson sampling with a Beta(1, 1) prior by default, seeded by the run id
+  and the tree's size so that the policy stays a function of the tree and a resumed run
+  makes the same choices; `widen_rule = "ucb1"` is deterministic.
+- **Start and bounds.** The first `widen_start` expansions are first attempts, so there
+  is something to revise. `root_width` and `refine_width` become upper bounds, so set
+  `root_width` to the budget to let the search become best-of-N entirely.
+- **Journal.** Each node made under adaptive widening stores the choice and the arm
+  statistics it was made from (`Node.expansion`); `agent-mcts show <node>` prints them.
+
 ## Parallel expansion
 
 `parallelism = N` keeps up to N episodes in flight. The design goal was to add
