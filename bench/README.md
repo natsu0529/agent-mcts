@@ -109,6 +109,66 @@ A model tag can be pulled again as different weights, and Ollama cuts prompts to
 measurement. Runs on local models are in `results/local/<model>/`, each with its own
 `REPORT.md`.
 
+### Ninth measurement: a 14B local model
+
+2026-12-01, `qwen2.5-coder:14b` (`qwen2.5-coder:14b@9ec8897f747e`, 14.8B, Q4_K_M, context
+32768) on Ollama 0.40.19, a desktop GPU (RTX 4090, 24 GB) under WSL2, the model fully on
+the GPU, `--jobs 1`. The same cells as the eighth measurement with only the model changed
+([#57](https://github.com/natsu0529/agent-mcts/issues/57)): five episodes, ten repeats of
+three arms on `cron`, `duration`, `glob` and `mdinline`. 120 runs, 6 hours in all, no
+failed run.
+Results and report: [`results/local/qwen2.5-coder-14b/`](results/local/qwen2.5-coder-14b/REPORT.md).
+
+The question was whether a model that revises better lets the search pull ahead of
+best-of-N. The 14B did not turn out to be that model, so the question stays open.
+
+The writer produced 102 of the 120 generated suites. Sixteen writer episodes did not stop
+writing and ran into the 900-second limit, which added 15 minutes to each of 11 runs,
+close to half of the 6 hours; two more suites did not compile. In one repeat (`mdinline` 10) all three failed, so all
+three arms of that repeat picked by the visible tests alone.
+
+Hidden score, mean of ten runs per task:
+
+| how the five episodes are spent | cron | duration | glob | mdinline | all 40 |
+|---|---:|---:|---:|---:|---:|
+| first attempt (each arm's) | 46-55% | 27-36% | 46-53% | 17-23% | 35-39% |
+| best-of-N: five first attempts, picked by generated tests | 60% | 51% | 57% | 38% | **51%** |
+| search with generated tests | 64% | 43% | 57% | 34% | **49%** |
+| sequential: one attempt, four revisions in a line | 49% | 36% | 57% | 24% | **41%** |
+
+Paired by task and repeat, 40 pairs (difference in hidden-test points with its 95%
+interval, runs won, two-sided sign test):
+
+| | difference | runs | p |
+|---|---:|---|---:|
+| search - best-of-N | -2.0 (-6.5 to +2.4) | 18 - 18 | 1.00 |
+| search - sequential | +7.9 (+0.8 to +15.0) | 24 - 14 | 0.14 |
+| best-of-N - sequential | +9.9 (+4.4 to +15.5) | 27 - 13 | 0.04 |
+
+What it shows:
+
+- The search was again level with best-of-N: 18 runs won each, 2 points apart, and the
+  interval rules out a lead for the search of more than 2.4 points. That is the same
+  picture as on the 7B and on Claude (fifth, seventh and eighth measurements).
+- Revisions did not help the 14B either. A revision scored higher than its parent on the
+  hidden tests no more often than lower (14 better, 17 worse in the search; 12 and 16 in
+  the sequential chain). What changed from the 7B is that most revisions left the score
+  where it was: 49 of 80 in the search and 132 of 160 in the chain. So this run does not
+  test the search on a model that can revise; it adds a second model that cannot.
+- Picking among attempts by generated tests still pays, though less than on the 7B, whose
+  first attempts were weaker: from 35% for the first attempt to 51% with best-of-N (better
+  in 28 of 40 runs, worse in 5), and from 38% to 49% with the search. The sequential chain
+  gained 2 points over its first attempt.
+- The 14B's first attempt (35-39%) scored higher than anything the 7B returned after five
+  episodes (30%).
+- The generated tests ranked attempts well: for pairs of attempts with different hidden
+  scores, the higher reward went to the better one in 272 of 347 pairs in the search (39
+  the other way, 36 ties).
+
+For local models of this size the recommendation is best-of-N with generated tests: it
+scores as well as the search and needs no revisions. Whether the tree earns its place needs a model whose revisions beat their
+parents, which neither the 7B nor the 14B is.
+
 ### Adaptive widening on the same 7B cells (#58)
 
 2026-12-02, the eighth measurement's setup (same model digest, Ollama 0.31.1, MacBook
