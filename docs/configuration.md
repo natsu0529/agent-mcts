@@ -44,6 +44,9 @@ depth_penalty = 0.0               # with "global": - depth_penalty * sqrt(d)
 parallelism = 1                   # episodes in flight at once (`-j`); see "Running in parallel"
 give_up_after = 0                 # stop revising a line after this many low scores in a row
 low_reward = 0.25                 # what counts as a low score for give_up_after
+widen = "fixed"                   # or "adaptive": choose first attempt vs revision as it goes
+widen_rule = "thompson"           # with "adaptive": "thompson" or "ucb1"
+widen_start = 2                   # with "adaptive": first attempts made before choosing
 ```
 
 CLI flags (`--agent`, `-n`, `--max-cost`, `--value`, `--model`, `--agent-timeout`, `--judge/--no-judge`, `--generate-tests/--no-generate-tests`, `-j/--parallel`) override the file. The configured value command is automatically allowed inside the headless Claude session; use `claude.allowed_tools` for additional commands the agent may need. If your `claude` or `codex` binary lives somewhere unusual, point `AGENT_MCTS_CLAUDE_BIN` or `AGENT_MCTS_CODEX_BIN` at it.

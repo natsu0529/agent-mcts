@@ -20,8 +20,9 @@ mix with the Claude runs in results/:
 
 `run` is resumable: a cell that already has a result file is skipped.
 
-The `best-of-n` and `sequential` arms are scored on the generated tests of the `generated`
-run with the same task and repeat (kept in results/suites/), so they run after that arm.
+The `best-of-n`, `sequential` and `adaptive` arms are scored on the generated tests of the
+`generated` run with the same task and repeat (kept in results/suites/), so they run after
+that arm. `adaptive` (#58) is left out unless named in `--arms`.
 """
 
 from __future__ import annotations
@@ -67,12 +68,17 @@ ARMS = {
     # hard a new task is (#43). Not in the default arms, since every run's first
     # attempt already gives this.
     "single": "judge = false\n",
+    # The same budget again, split between first attempts and revisions as the search
+    # goes, by a bandit over which kind has been beating the best so far (#58). Left
+    # out of the default arms until it has been measured.
+    "adaptive": "generate_tests = true\n",
 }
 # Arms that reuse the tests of the `generated` cell with the same task and repeat.
 # Each with how it spreads the `max_nodes` episodes over the tree.
 BASELINE_ARMS = {
     "best-of-n": "root_width = {nodes}\nmax_depth = 1\n",
     "sequential": "root_width = 1\nrefine_width = 1\nmax_depth = {nodes}\ngive_up_after = 0\n",
+    "adaptive": 'root_width = {nodes}\nwiden = "adaptive"\n',
 }
 SUITES = RESULTS / "suites"
 
@@ -452,6 +458,7 @@ def score_run(task: str, repo: Path) -> dict:
                 "cost_usd": node.cost_usd,
                 "eval_cost_usd": node.eval_cost_usd,
                 "duration_s": round(node.duration_s, 1),
+                "expansion": node.expansion.rule if node.expansion else None,
             }
         )
     by_id = {n["id"]: n for n in nodes}
@@ -593,7 +600,9 @@ def main() -> None:
         help="results directory (default: results/, or results/local/<model>/ for --agent openai)",
     )
     p.add_argument("--tasks", nargs="+", default=task_names())
-    p.add_argument("--arms", nargs="+", default=[a for a in ARMS if a != "single"])
+    p.add_argument(
+        "--arms", nargs="+", default=[a for a in ARMS if a not in ("single", "adaptive")]
+    )
     p.set_defaults(fn=cmd_run)
     p = sub.add_parser("collect-suites")
     p.add_argument("--work", required=True, help="the --work directory of the generated runs")

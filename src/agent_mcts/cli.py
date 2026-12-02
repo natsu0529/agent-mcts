@@ -38,7 +38,7 @@ from agent_mcts.core.judge import (
     LLMJudge,
     SiblingRanker,
 )
-from agent_mcts.core.model import Node, NodeStatus, RunMeta, Tree
+from agent_mcts.core.model import Expansion, Node, NodeStatus, RunMeta, Tree
 from agent_mcts.core.value import CommandValueFunction, ValueFunction
 from agent_mcts.core.worktree import GitError, WorktreeManager
 
@@ -657,8 +657,11 @@ def show(
         status += f"  (tests={found.test_score:.2f} judge={judged})"
     if found.sibling_score is not None:
         status += f"  among siblings={found.sibling_score:.2f}"
+    rows = [("status", status)]
+    if found.expansion is not None:
+        rows.append(("expansion", _describe_expansion(found.expansion)))
     for title, body in (
-        ("status", status),
+        *rows,
         ("branch", found.branch or "-"),
         ("session", found.session_id or "-"),
         ("cost", f"{_node_cost(found)} in {found.duration_s:.0f}s"),
@@ -667,6 +670,19 @@ def show(
         ("evaluation", found.eval_detail or "-"),
     ):
         console.print(f"[bold]{title}[/]: {body}")
+
+
+def _describe_expansion(expansion: Expansion) -> str:
+    kind = "first attempt (widen)" if expansion.arm == "widen" else "revision (deepen)"
+    why = {
+        "start": "one of the first attempts made before choosing",
+        "only": "the other kind had no room left",
+    }.get(expansion.rule, f"chosen by {expansion.rule}")
+    e = expansion
+    return (
+        f"{kind}, {why}; beat the best so far: first attempts "
+        f"{e.widen_wins}/{e.widen_trials}, revisions {e.deepen_wins}/{e.deepen_trials}"
+    )
 
 
 @app.command()

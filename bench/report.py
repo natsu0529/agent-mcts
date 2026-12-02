@@ -131,9 +131,14 @@ def unpaired_reason(search: dict, baseline: dict) -> str | None:
         "suites_sha256"
     ):
         return "not scored on the same generated tests"
-    if baseline.get("suites_from") != search.get("run_id"):
+    if suites_source(baseline) != suites_source(search):
         return "reused the tests of another generated run"
     return None
+
+
+def suites_source(run: dict) -> str | None:
+    """The `generated` run whose tests a run was scored on (itself, for that arm)."""
+    return run.get("run_id") if run["arm"] == "generated" else run.get("suites_from")
 
 
 BASELINES = {
@@ -152,19 +157,62 @@ BASELINES = {
     ),
 }
 
+ADAPTIVE = (
+    "Adaptive (#58) spends it on a tree whose shape is chosen as the search goes: at "
+    "each expansion a bandit picks a new first attempt or a revision, by how often "
+    "each kind has beaten the best reward so far."
+)
+
 
 def same_budget(runs: list[dict]) -> None:
     """The search against each same-budget baseline, paired by task and repeat."""
     for arm, (name, how) in BASELINES.items():
         same_budget_against(runs, arm, name, how)
+    # Adaptive widening against the fixed shapes it should match or beat. Prints
+    # nothing until there are adaptive runs.
+    for arm, name in (("best-of-n", "best-of-N"), ("generated", "fixed search")):
+        same_budget_against(runs, arm, name, ADAPTIVE, searcher=("adaptive", "adaptive"))
 
 
-def same_budget_against(runs: list[dict], baseline: str, name: str, how: str) -> None:
+def adaptive_shape(runs: list[dict]) -> None:
+    """How adaptive runs split their episodes between first attempts and revisions."""
+    groups: dict[str, list[dict]] = defaultdict(list)
+    for r in runs:
+        if r["arm"] == "adaptive" and r.get("nodes"):
+            groups[r["task"]].append(r)
+            groups["ALL"].append(r)
+    if not groups:
+        return
+    print("\n## How the adaptive runs spent their episodes\n")
+    print("Mean per run. Chosen: expansions the bandit decided, against those made before")
+    print("it could (the first attempts) or with only one kind left.\n")
+    print("| task | runs | first attempts | revisions | chosen | chosen to revise |")
+    print("|---|---|---|---|---|---|")
+    for task, rs in sorted(groups.items(), key=lambda kv: (kv[0] == "ALL", kv[0])):
+        eps = [episodes(r) for r in rs]
+        chosen = [[n for n in e if n.get("expansion") in ("thompson", "ucb1")] for e in eps]
+        print(
+            f"| {task} | {len(rs)} | "
+            f"{mean(sum(n['depth'] == 1 for n in e) for e in eps):.1f} | "
+            f"{mean(sum(n['depth'] > 1 for n in e) for e in eps):.1f} | "
+            f"{mean(len(c) for c in chosen):.1f} | "
+            f"{mean(sum(n['depth'] > 1 for n in c) for c in chosen):.1f} |"
+        )
+
+
+def same_budget_against(
+    runs: list[dict],
+    baseline: str,
+    name: str,
+    how: str,
+    searcher: tuple[str, str] = ("generated", "search"),
+) -> None:
+    search_arm, label = searcher
     by_cell = {(r["task"], r["arm"], r["rep"]): r for r in runs}
     pairs: dict[str, list[tuple[dict, dict]]] = defaultdict(list)
     excluded: list[str] = []
     for (task, arm, rep), other in sorted(by_cell.items()):
-        search = by_cell.get((task, "generated", rep))
+        search = by_cell.get((task, search_arm, rep))
         if arm != baseline or search is None:
             continue
         reason = unpaired_reason(search, other)
@@ -175,15 +223,16 @@ def same_budget_against(runs: list[dict], baseline: str, name: str, how: str) ->
         pairs["ALL"].append((search, other))
     if not pairs and not excluded:
         return
-    print(f"\n## Same budget and generated tests: the search against {name}\n")
+    title = "the search" if label == "search" else label
+    print(f"\n## Same budget and generated tests: {title} against {name}\n")
     print(how)
-    print("Each pair is the `generated` run and the baseline run of the same task and")
+    print(f"Each pair is the `{search_arm}` run and the `{baseline}` run of the same task and")
     print("repeat, with the same model and budget, both scored on the same generated test")
-    print("file (checked by hash). Difference: search minus baseline in hidden-test points,")
+    print(f"file (checked by hash). Difference: {label} minus {name} in hidden-test points,")
     print(f"with a 95% t interval; p: two-sided sign test. Oracle: the best {name} attempt")
     print("by hidden score. Cost leaves out writing the tests, which the pair shares.\n")
     print(
-        f"| task | pairs | search better | same | {name} better | search | {name} "
+        f"| task | pairs | {label} better | same | {name} better | {label} | {name} "
         f"| difference | p | oracle {name} | episodes | cost per run |"
     )
     print("|---|---|---|---|---|---|---|---|---|---|---|---|")
@@ -279,6 +328,7 @@ def main(tasks: list[str] | None = None, results: Path | None = None) -> None:
         )
 
     same_budget(runs)
+    adaptive_shape(runs)
 
     print("\n## Does the reward rank attempts the way the hidden tests do?\n")
     print("Pairs of attempts in the same run whose hidden scores differ: how often the")
