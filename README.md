@@ -85,7 +85,13 @@ agent-mcts show        # inspect the tree; `show n3` prints a node's prompt, sum
 agent-mcts resume      # continue the latest run where it stopped (`resume -n 20` raises the budget)
 agent-mcts apply       # stage the best node's changes (squash merge — you review and commit)
 agent-mcts apply n2    # ...or pick a different branch
+agent-mcts ui          # a page in the browser: the runs, each tree as it grows, diffs side by side
 ```
+
+`agent-mcts ui` serves a read-only page on `127.0.0.1` and opens it with a token in the
+URL. It follows a running search live, so you can start a run in one terminal and watch it
+there. If the GPU is on another machine, run `agent-mcts ui --no-browser` there and forward
+the port: `ssh -L 8765:127.0.0.1:8765 <gpu-host>`, then open the printed URL on your laptop.
 
 ## How it works
 

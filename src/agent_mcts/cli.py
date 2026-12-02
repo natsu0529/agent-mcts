@@ -1,4 +1,4 @@
-"""Command-line entry point: run / resume / show / apply."""
+"""Command-line entry point: run / resume / show / apply / ui."""
 
 from __future__ import annotations
 
@@ -719,3 +719,41 @@ def apply(
         f"Staged [bold]{target.id}[/] (reward={reward:.2f}) from {target.branch}.\n"
         "Review with [bold]git diff --cached[/] and commit when happy."
     )
+
+
+@app.command()
+def ui(
+    host: Annotated[
+        str,
+        typer.Option(help="Address to bind. Anything but loopback exposes the page to others."),
+    ] = "127.0.0.1",
+    port: Annotated[
+        int | None, typer.Option(help="Port (default: 8765, or a free one if it is taken).")
+    ] = None,
+    no_browser: Annotated[
+        bool, typer.Option("--no-browser", help="Print the URL without opening it.")
+    ] = False,
+) -> None:
+    """Open a read-only page of this repository's runs, live while a search runs."""
+    from agent_mcts import ui as viewer  # the server is only imported when asked for
+
+    try:
+        repo = project.find_repo_root(Path.cwd())
+    except project.ProjectError as exc:
+        _fail(str(exc))
+    if not viewer.is_loopback(host):
+        console.print(
+            f"[yellow]warning:[/] binding to {escape(host)} lets other machines reach this "
+            "page; only the token keeps them out. To view a remote machine's runs, keep the "
+            "default and forward the port: ssh -L 8765:127.0.0.1:8765 <host>"
+        )
+
+    def announce(url: str) -> None:
+        console.print(f"Viewer for {escape(str(repo))}", soft_wrap=True)
+        console.print(f"  {url}", soft_wrap=True, highlight=False)  # never broken across lines
+        console.print("[dim]Ctrl-C to stop.[/]")
+
+    try:
+        viewer.serve(repo, host=host, port=port, open_browser=not no_browser, announce=announce)
+    except OSError as exc:
+        _fail(f"could not start the viewer on {host}:{port}: {exc}")
