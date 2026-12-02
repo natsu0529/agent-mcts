@@ -109,6 +109,52 @@ A model tag can be pulled again as different weights, and Ollama cuts prompts to
 measurement. Runs on local models are in `results/local/<model>/`, each with its own
 `REPORT.md`.
 
+### Adaptive widening on the same 7B cells (#58)
+
+2026-12-02, the eighth measurement's setup (same model digest, Ollama 0.31.1, MacBook
+Air, `--jobs 1`), one new arm: `adaptive`, the search with `widen = "adaptive"` and
+`root_width = 5`. At each expansion after the first two first attempts, a bandit
+(Thompson sampling) chose between a new first attempt and a revision, by how often each
+kind had beaten the best reward so far. Each run was scored on the generated suites of
+the eighth measurement's `generated` run of the same task and repeat, so it pairs with
+all three earlier arms. 40 runs, 4 hours, no failed run. Results are in the same
+directory; [`REPORT.md`](results/local/qwen2.5-coder-7b/REPORT.md) covers all four arms.
+
+Hidden score, mean of ten runs per task:
+
+| how the five episodes are spent | cron | duration | glob | mdinline | all 40 |
+|---|---:|---:|---:|---:|---:|
+| best-of-N | 30% | 27% | 48% | 15% | **30%** |
+| search, fixed shape (`root_width = 3`, `refine_width = 2`) | 23% | 27% | 38% | 18% | **26%** |
+| search, adaptive widening | 28% | 34% | 32% | 8% | **25%** |
+| sequential | 17% | 29% | 22% | 8% | **19%** |
+
+Paired by task and repeat, 40 pairs:
+
+| | difference | runs | p |
+|---|---:|---|---:|
+| adaptive - best-of-N | -4.7 (-10.6 to +1.2) | 14 - 23 | 0.19 |
+| adaptive - fixed search | -1.0 (-6.9 to +4.9) | 17 - 21 | 0.63 |
+
+What it shows:
+
+- Adaptive widening did not close the gap to best-of-N. It scored the same as the fixed
+  search, within a point, and best-of-N stayed ahead.
+- It barely changed the tree's shape. The runs spent 1.5 episodes on revisions on
+  average, against 2 for the fixed search, and 39 of 40 revised at least once. Only one
+  run became best-of-N outright. The most common shapes were widen-widen-widen-deepen-widen
+  (10 runs) and widen-widen-deepen-widen-widen (9).
+- The cause is the budget, not the bandit's estimates. With five episodes and two fixed
+  first attempts, only three expansions are chosen. An arm that has never been tried
+  has an expected payoff of 0.5 under a Beta(1, 1) prior, so the bandit spends about one of its three
+  choices finding out that revisions do not pay, and has no budget left to use the
+  answer. Revisions were again no help: 14 scored higher than their parent on the hidden
+  tests and 27 lower, -2.1 points on average.
+- Learning within one run needs a larger budget, or a prior learned across runs. For
+  example, the arm statistics could be kept per model, so that a model whose revisions
+  never pay starts out widening. Until one of those is measured, best-of-N with
+  generated tests is the better use of five episodes on this model.
+
 ### Eighth measurement: a 7B local model
 
 2026-11-30, `qwen2.5-coder:7b` (`qwen2.5-coder:7b@dae161e27b0e`, 7.6B, Q4_K_M, context

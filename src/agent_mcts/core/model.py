@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from datetime import UTC, datetime
 from enum import StrEnum
-from typing import Any
+from typing import Any, Literal
 
 from pydantic import BaseModel, Field
 
@@ -20,6 +20,24 @@ class NodeStatus(StrEnum):
     RUNNING = "running"  # agent episode in flight
     EVALUATED = "evaluated"  # episode finished and value function scored it
     FAILED = "failed"  # episode errored or was cut off by budget
+
+
+class Expansion(BaseModel):
+    """Why adaptive widening (`widen = "adaptive"`) made a node a first attempt or a revision.
+
+    The counts are the arm statistics the choice was made from: how many finished
+    attempts of each kind there were, and how many of them beat the best reward in the
+    tree at the time.
+    """
+
+    arm: Literal["widen", "deepen"]
+    # "start": one of the first attempts made before any choice; "only": the other arm
+    # had nowhere to go; otherwise the rule that chose.
+    rule: Literal["start", "only", "thompson", "ucb1"]
+    widen_wins: int = 0
+    widen_trials: int = 0
+    deepen_wins: int = 0
+    deepen_trials: int = 0
 
 
 class Node(BaseModel):
@@ -45,6 +63,7 @@ class Node(BaseModel):
     visits: int = 0  # MCTS N
     value_sum: float = 0.0  # MCTS W
     value_max: float | None = None  # best value backed up through this node, if any
+    expansion: Expansion | None = None  # set under adaptive widening only
 
     cost_usd: float | None = 0.0  # None: the backend never reports a dollar figure
     cost_known: bool = True  # False: the figure was lost after the agent started
