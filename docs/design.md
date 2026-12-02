@@ -85,6 +85,10 @@ search find out how much revisions pay on the task and model at hand.
 - **Journal.** Each node made under adaptive widening stores the choice and the arm
   statistics it was made from (`Node.expansion`); `agent-mcts show <node>` prints them.
 
+Measured on a 7B with five episodes, it scored like the fixed search and stayed behind
+best-of-N: three chosen expansions are too few to learn from within a run (see
+`bench/README.md`). The default therefore stays `"fixed"`.
+
 ## Parallel expansion
 
 `parallelism = N` keeps up to N episodes in flight. The design goal was to add
