@@ -1,0 +1,15 @@
+{
+  "suites": [
+    {
+      "path": "tests/test_agent_mcts_generated_1.py",
+      "content": "import pytest\n\nfrom _lcb_runner import run\n\n# Define test cases for the problem\nTEST_CASES = [\n    {\n        \"input\": \"3 3\\nabc\\nabd\\nbac\\n\",\n        \"output\": \"2\\n\",\n        \"testtype\": \"stdin\"\n    },\n    {\n        \"input\": \"9 5\\naaaaa\\naaaaa\\naaaab\\naaaba\\naaabb\\naabaa\\naabab\\naabba\\naabbb\\n\",\n        \"output\": \"31\\n\",\n        \"testtype\": \"stdin\"\n    },\n    # Add more test cases here\n    {\n        \"input\": \"2 2\\nab\\nac\\n\",\n        \"output\": \"1\\n\",\n        \"testtype\": \"stdin\"\n    },\n    {\n        \"input\": \"4 6\\nabcdef\\nabdcfe\\nabcdef\\nabcdef\\n\",\n        \"output\": \"5\\n\",\n        \"testtype\": \"stdin\"\n    },\n    {\n        \"input\": \"5 2\\nab\\nba\\nac\\nca\\nad\\n\",\n        \"output\": \"7\\n\",\n        \"testtype\": \"stdin\"\n    },\n    # Large input test case\n    {\n        \"input\": \"200000 6\\n\" + \"a\" * 6 + \"\\n\" * 199999 + \"b\" * 6 + \"\\n\",\n        \"output\": \"199999\\n\",\n        \"testtype\": \"stdin\"\n    }\n]\n\n@pytest.mark.parametrize(\"case\", TEST_CASES, ids=[f\"case{i}\" for i in range(len(TEST_CASES))])\ndef test_cases(case):\n    run(case, case)\n"
+    },
+    {
+      "path": "tests/test_agent_mcts_generated_3.py",
+      "content": "import io\nimport sys\nfrom typing import List\n\nimport pytest\n\nfrom solution import main\n\n\ndef run_solution(input_data: str) -> str:\n    # Redirect stdin and stdout\n    old_stdin = sys.stdin\n    old_stdout = sys.stdout\n    sys.stdin = io.StringIO(input_data)\n    sys.stdout = io.StringIO()\n\n    try:\n        main()\n    finally:\n        # Restore stdin and stdout\n        sys.stdin = old_stdin\n        sys.stdout = old_stdout\n\n    return sys.stdout.getvalue()\n\n\n@pytest.mark.parametrize(\n    \"input_data, expected_output\",\n    [\n        (\"3 3\\nabc\\nabd\\nbac\\n\", \"2\\n\"),\n        (\"9 5\\naaaaa\\naaaaa\\naaaab\\naaaba\\naaabb\\naabaa\\naabab\\naabba\\naabbb\\n\", \"31\\n\"),\n        # Add more test cases here\n    ],\n    ids=[\"case1\", \"case2\"]  # Add more ids for each test case\n)\ndef test_solution(input_data: str, expected_output: str) -> None:\n    output = run_solution(input_data)\n    assert output == expected_output, f\"Expected {expected_output}, but got {output}\"\n"
+    }
+  ],
+  "errors": [
+    "test writer error: The reply was cut off at the token limit (max_tokens=8192); the reply was not used."
+  ]
+}

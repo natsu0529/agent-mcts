@@ -1,0 +1,17 @@
+{
+  "suites": [
+    {
+      "path": "tests/test_agent_mcts_generated_1.py",
+      "content": "import json\nfrom pathlib import Path\n\nimport pytest\n\nfrom _lcb_runner import run\n\nHERE = Path(__file__).resolve().parent\nMETA = json.loads((HERE / \"meta.json\").read_text())\nCASES = json.loads((HERE / \"examples.json\").read_text())\n\n\n@pytest.mark.parametrize(\"case\", CASES, ids=[f\"case{i}\" for i in range(len(CASES))])\ndef test_examples(case):\n    run(META, case)\n"
+    },
+    {
+      "path": "tests/test_agent_mcts_generated_2.py",
+      "content": "import json\nfrom pathlib import Path\n\nimport pytest\n\nfrom _lcb_runner import run\n\nHERE = Path(__file__).resolve().parent\nMETA = json.loads((HERE / \"meta.json\").read_text())\nCASES = [\n    {\"input\": \"6\\n1 4 1 4 2 1\\n\", \"output\": \"12\\n\", \"testtype\": \"stdin\"},\n    {\"input\": \"5\\n1 1 1 1 1\\n\", \"output\": \"1\\n\", \"testtype\": \"stdin\"},\n    {\"input\": \"30\\n24 22 18 20 14 22 14 14 26 14 26 26 20 22 24 18 22 22 14 24 18 14 14 24 22 18 18 26 14 20\\n\", \"output\": \"303\\n\", \"testtype\": \"stdin\"},\n    # Add more test cases here\n]\n\n@pytest.mark.parametrize(\"case\", CASES, ids=[f\"case{i}\" for i in range(len(CASES))])\ndef test_solution(case):\n    run(META, case)\n"
+    },
+    {
+      "path": "tests/test_agent_mcts_generated_3.py",
+      "content": "import pytest\n\ndef run_solution(input_data: str) -> str:\n    import subprocess\n    process = subprocess.Popen(['python', 'solution.py'], stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True)\n    stdout, stderr = process.communicate(input=input_data)\n    return stdout\n\n@pytest.mark.parametrize(\"input_data, expected_output\", [\n    (\"6\\n1 4 1 4 2 1\\n\", \"12\\n\"),\n    (\"5\\n1 1 1 1 1\\n\", \"1\\n\"),\n    (\"30\\n24 22 18 20 14 22 14 14 26 14 26 26 20 22 24 18 22 22 14 24 18 14 14 24 22 18 18 26 14 20\\n\", \"303\\n\"),\n])\ndef test_solution(input_data, expected_output):\n    result = run_solution(input_data)\n    assert result == expected_output, f\"Expected {expected_output}, got {result}\"\n\n# Add more test cases as needed\n"
+    }
+  ],
+  "errors": []
+}

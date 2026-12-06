@@ -1,0 +1,17 @@
+{
+  "suites": [
+    {
+      "path": "tests/test_agent_mcts_generated_1.py",
+      "content": "import pytest\n\nfrom _lcb_runner import run\n\n# Define a list of test cases with various inputs and expected outputs\nTEST_CASES = [\n    {\"input\": \"1\\n\", \"output\": \"1\\n\", \"testtype\": \"stdin\"},\n    {\"input\": \"2\\n\", \"output\": \"1\\n\", \"testtype\": \"stdin\"},\n    {\"input\": \"4\\n\", \"output\": \"2\\n\", \"testtype\": \"stdin\"},\n    {\"input\": \"7\\n\", \"output\": \"4\\n\", \"testtype\": \"stdin\"},\n    {\"input\": \"100\\n\", \"output\": \"50\\n\", \"testtype\": \"stdin\"},\n]\n\n# Define a meta dictionary to specify the test type\nMETA = {\"testtype\": \"stdin\"}\n\n@pytest.mark.parametrize(\"case\", TEST_CASES, ids=[f\"case{i}\" for i in range(len(TEST_CASES))])\ndef test_cases(case):\n    run(META, case)\n"
+    },
+    {
+      "path": "tests/test_agent_mcts_generated_2.py",
+      "content": "import sys\nfrom io import StringIO\nimport pytest\n\n# Redirect stdin and stdout to simulate input and capture output\n@pytest.fixture\ndef mock_io(monkeypatch):\n    class MockIO:\n        def __init__(self):\n            self.input = StringIO()\n            self.output = StringIO()\n\n        def set_input(self, input_str):\n            self.input = StringIO(input_str)\n            monkeypatch.setattr(sys, 'stdin', self.input)\n\n        def get_output(self):\n            self.output.seek(0)\n            return self.output.read()\n\n        def __enter__(self):\n            self.output = StringIO()\n            monkeypatch.setattr(sys, 'stdout', self.output)\n            return self\n\n        def __exit__(self, *args):\n            self.input.close()\n            self.output.close()\n\n    return MockIO()\n\ndef test_solution(mock_io):\n    # Test case 1\n    mock_io.set_input(\"3\\n\")\n    with mock_io as io:\n        import solution\n        solution.main()\n    assert io.get_output().strip() == \"2\"\n\n    # Test case 2\n    mock_io.set_input(\"6\\n\")\n    with mock_io as io:\n        import solution\n        solution.main()\n    assert io.get_output().strip() == \"3\"\n\n    # Test case 3\n    mock_io.set_input(\"59\\n\")\n    with mock_io as io:\n        import solution\n        solution.main()\n    assert io.get_output().strip() == \"30\"\n\n    # Test case 4: N is at the minimum boundary (1)\n    mock_io.set_input(\"1\\n\")\n    with mock_io as io:\n        import solution\n        solution.main()\n    assert io.get_output().strip() == \"1\"\n\n    # Test case 5: N is at the maximum boundary (100)\n    mock_io.set_input(\"100\\n\")\n    with mock_io as io:\n        import solution\n        solution.main()\n    assert io.get_output().strip() == \"50\"\n"
+    },
+    {
+      "path": "tests/test_agent_mcts_generated_3.py",
+      "content": "import pytest\nfrom pathlib import Path\n\nfrom _lcb_runner import run\n\nHERE = Path(__file__).resolve().parent\nMETA = {\"testtype\": \"stdin\"}\n\n# Define a range of test cases for N from 1 to 100\nTEST_CASES = [\n    {\"input\": f\"{n}\\n\", \"output\": f\"{(n + 1) // 2}\\n\"} for n in range(1, 101)\n]\n\n@pytest.mark.parametrize(\"case\", TEST_CASES, ids=[f\"case{n}\" for n in range(1, 101)])\ndef test_solution(case):\n    run(META, case)\n"
+    }
+  ],
+  "errors": []
+}
