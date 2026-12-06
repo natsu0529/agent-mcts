@@ -364,3 +364,13 @@ def test_parse_accepts_a_tag_missing_its_bracket() -> None:
     files, rejected, _ = parse_file_blocks("```File>app.py</File>\n```\nX = 1\n```\n")
     assert files == {"app.py": "X = 1\n"}
     assert rejected == []
+
+
+def test_a_truncated_read_only_reply_names_the_cap(server: FakeServer, repo: Path) -> None:
+    server.finish_reason = "length"
+    server.replies.append("```python\ndef test_a():\n    assert parse('")
+    result = run(adapter(server, edits=False, max_tokens=64).run_episode("Write tests.", repo))
+    assert result.is_error
+    assert "max_tokens=64" in result.summary
+    assert "not used" in result.summary
+    assert server.requests[0]["max_tokens"] == 64

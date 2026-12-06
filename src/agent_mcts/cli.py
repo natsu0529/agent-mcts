@@ -69,7 +69,9 @@ def _build_adapter(
     model: str | None,
     timeout_s: float,
     for_judge: bool = False,
+    max_tokens: int | None = None,
 ) -> AgentBackend:
+    """`max_tokens` caps an `openai` reply below `[openai] max_tokens`; CLI agents ignore it."""
     if agent_name == "claude":
         value_command = cfg.value.command
         allowed_tools = list(dict.fromkeys([f"Bash({value_command})"] if value_command else []))
@@ -92,12 +94,17 @@ def _build_adapter(
             timeout_s=timeout_s,
             edits=not for_judge,  # the judge and the test writer only read
             temperature=oa.temperature,
-            max_tokens=oa.max_tokens,
+            max_tokens=_lower_cap(oa.max_tokens, max_tokens),
             max_context_chars=oa.max_context_chars,
             format_retries=oa.format_retries,
         )
     supported = ", ".join(SUPPORTED_AGENTS)
     raise AdapterError(f"unsupported agent `{agent_name}`. Choose one of: {supported}")
+
+
+def _lower_cap(a: int | None, b: int | None) -> int | None:
+    caps = [cap for cap in (a, b) if cap is not None]
+    return min(caps) if caps else None
 
 
 @app.callback()
@@ -281,6 +288,7 @@ def _build_backends(agent_name: str, *, cfg: project.ProjectConfig, timeout_s: f
                 model=cfg.model,
                 timeout_s=cfg.value.generate_timeout_s,
                 for_judge=True,
+                max_tokens=cfg.value.generate_max_tokens,
             )
             label = (
                 f" + generated test suites reused from {cfg.value.generate_reuse}"

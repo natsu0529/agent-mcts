@@ -193,10 +193,13 @@ class OpenAICompatAdapter:
         }
 
         if finish_reason == "length":
-            # Whatever came before the cut is an incomplete set of files.
+            # Whatever came before the cut is incomplete: a partial set of files, or a
+            # test file or verdict that stops mid-way.
+            limit = f" (max_tokens={self.max_tokens})" if self.max_tokens is not None else ""
+            used = "no files were written" if self.edits else "the reply was not used"
             return EpisodeResult(
                 session_id=session_id,
-                summary="The reply was cut off at the token limit; no files were written.",
+                summary=f"The reply was cut off at the token limit{limit}; {used}.",
                 cost_usd=None,
                 usage=usage,
                 duration_s=duration_s,

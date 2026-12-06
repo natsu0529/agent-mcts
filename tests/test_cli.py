@@ -669,3 +669,30 @@ def test_show_explains_an_adaptive_expansion(project_repo: Path) -> None:
     assert node_view.exit_code == 0, node_view.output
     text = " ".join(node_view.output.split())
     assert "first attempt (widen), one of the first attempts made before choosing" in text
+
+
+@pytest.mark.parametrize(
+    ("openai_cap", "writer_cap", "expected"),
+    [("", "", 8192), ("max_tokens = 2048\n", "", 2048), ("", "generate_max_tokens = 1024\n", 1024)],
+)
+def test_the_openai_test_writer_is_capped(
+    project_repo: Path,
+    monkeypatch: pytest.MonkeyPatch,
+    openai_cap: str,
+    writer_cap: str,
+    expected: int,
+) -> None:
+    monkeypatch.setattr(cli, "OpenAICompatAdapter", FakeOpenAIAdapter)
+    FakeOpenAIAdapter.kwargs = []
+    (project_repo / ".agent-mcts.toml").write_text(
+        f'model = "m"\n\n[openai]\n{openai_cap}\n[value]\ngenerate_tests = true\n'
+        f'generate_command = "test -f {{file}}"\n{writer_cap}'
+    )
+    result = runner.invoke(
+        cli.app, ["run", "fix it", "-y", "--value", VALUE_CMD, "--agent", "openai", "-n", "1"]
+    )
+    assert "generated" in result.output, result.output
+    searcher = next(k for k in FakeOpenAIAdapter.kwargs if k["edits"] is True)
+    writer = next(k for k in FakeOpenAIAdapter.kwargs if k["edits"] is False)
+    assert writer["max_tokens"] == expected
+    assert searcher["max_tokens"] == (2048 if openai_cap else None)

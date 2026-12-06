@@ -26,6 +26,8 @@ w_test = 0.5                      # reward = w_test * tests + w_judge * judge
 w_judge = 0.5
 # generate_tests = true           # or: score on tests an agent writes from the task (not with judge)
 # generate_suites = 3             # how many test files to write, once per run
+# generate_timeout_s = 900        # per test-writer episode
+# generate_max_tokens = 8192      # output cap per test file on the openai agent; a reply cut off there fails
 # generate_command = "npx jest {file}"  # runs one file; derived from `command` for pytest
 # w_generated = 0.5               # reward = w_test * tests + w_generated * generated tests
 # generate_reuse = ".agent-mcts/runs/<run>/generated/suites.json"  # score on an earlier run's tests
@@ -78,6 +80,7 @@ The judge only reads diffs, and on the [benchmark](../bench/README.md) that was 
 - The suites are stored with the run (`.agent-mcts/runs/<run>/generated/`), and `resume` scores new attempts on the same files. Writing them is charged to the baseline evaluation, so `show n0` shows its cost; it counts toward `max_cost_usd` but not toward `max_nodes`.
 - To score a new run on the tests an earlier run wrote, for instance to compare two settings on equal tests, pass `--generate-reuse <earlier run>/generated/suites.json` (or set `generate_reuse`). The file is copied into the new run, and nothing is written or charged for tests. Every suite path must stay inside the repository. Prefer the flag when the attempts must not see where the tests are: the config file is part of the repository they work in.
 - If no suite could be written, every attempt scores 0 on that half and the reason appears in its detail, so the tests alone decide.
+- On the `openai` agent, each writer reply is capped at `generate_max_tokens` (8192) tokens. Local models sometimes never stop writing; on the 14B, 16 of 120 writers ran to the 900-second timeout before the cap existed. A reply cut off at the cap fails that suite, and the run says so. The largest suite the 7B and 14B wrote was about 21,000 characters, well under the cap. A lower `[openai] max_tokens` wins.
 - Generated tests can share the mistake the task is about. On a bug report about misaligned Japanese text, the writer measured alignment in characters, as the buggy code did, so the unfixed code passed its tests and every fix failed them. The untouched repository is therefore offered as the answer only when every attempt does worse on your own tests; otherwise the best attempt is, and `run` and `show` print a warning when the generated tests (or the judge) scored the untouched repository higher.
 
 It is an alternative to the judge, not an addition: turn on one of them. `agent-mcts show <node>` prints `tests=` and `generated=`.
