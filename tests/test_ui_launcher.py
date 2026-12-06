@@ -5,8 +5,9 @@ import json
 import sys
 import threading
 import time
-from collections.abc import Iterator
+from collections.abc import Callable, Iterator
 from pathlib import Path
+from typing import Any, TypeVar
 
 import pytest
 
@@ -63,7 +64,7 @@ def server(repo: Path, fake_cli: Path) -> Iterator[ViewerConfig]:
     finally:
         httpd.shutdown()
         httpd.server_close()
-        launch = config.launcher._launch if config.launcher else None
+        launch = config.launcher._launch if config.launcher else None  # pyright: ignore[reportPrivateUsage]
         if launch is not None and launch.process.poll() is None:
             launch.process.kill()
             launch.process.wait()
@@ -76,7 +77,7 @@ def request(
     body: object | None = None,
     *,
     headers: dict[str, str] | None = None,
-) -> tuple[int, object]:
+) -> tuple[int, Any]:
     conn = http.client.HTTPConnection("127.0.0.1", config.port, timeout=10)
     sent = {
         "Host": f"127.0.0.1:{config.port}",
@@ -93,7 +94,10 @@ def request(
     return response.status, json.loads(raw) if raw else None
 
 
-def wait_for(check, timeout: float = 10.0):  # type: ignore[no-untyped-def]
+T = TypeVar("T")
+
+
+def wait_for(check: Callable[[], T | None], timeout: float = 10.0) -> T:
     deadline = time.monotonic() + timeout
     while time.monotonic() < deadline:
         value = check()
@@ -152,20 +156,23 @@ def test_start_follow_and_stop_a_run(server: ViewerConfig) -> None:
     status, started = request(server, "POST", "/api/launch", REQUEST)
     assert status == 202, started
 
-    run_id = wait_for(lambda: request(server, "GET", "/api/launch")[1]["run_id"])  # type: ignore[index]
+    run_id = wait_for(lambda: request(server, "GET", "/api/launch")[1]["run_id"])
     assert run_id == "20990101-000000"
     _, run = request(server, "GET", f"/api/runs/{run_id}")
-    assert run["launched_here"] is True  # type: ignore[index]
-    assert run["state"] == "running"  # type: ignore[index]
+    assert run["launched_here"] is True
+    assert run["state"] == "running"
 
     status, body = request(server, "POST", "/api/launch", REQUEST)
     assert status == 409, body  # one run at a time
 
     status, _ = request(server, "POST", "/api/launch/stop")
     assert status == 200
-    final = wait_for(
-        lambda: (s := request(server, "GET", "/api/launch")[1]) and s["state"] == "exited" and s  # type: ignore[index]
-    )
+
+    def exited() -> dict[str, Any] | None:
+        status = request(server, "GET", "/api/launch")[1]
+        return status if status["state"] == "exited" else None
+
+    final = wait_for(exited)
     assert "Interrupted" in final["log"]  # SIGINT, as Ctrl-C: the run saves its tree
     assert '"--strategy", "best-of-n"' in final["log"]
     assert request(server, "POST", "/api/launch/stop")[0] == 409
@@ -185,12 +192,12 @@ def test_defaults_and_checks(server: ViewerConfig, repo: Path) -> None:
         '[value]\ncommand = "pytest -q"\n[search]\nstrategy = "best-of-n"\nmax_nodes = 6\n'
     )
     _, defaults = request(server, "GET", "/api/launch/defaults")
-    assert defaults["agent"] == "openai"  # type: ignore[index]
-    assert defaults["strategy"] == "best-of-n"  # type: ignore[index]
-    assert defaults["value"] == "pytest -q"  # type: ignore[index]
+    assert defaults["agent"] == "openai"
+    assert defaults["strategy"] == "best-of-n"
+    assert defaults["value"] == "pytest -q"
 
     _, result = request(server, "GET", "/api/launch/preflight?agent=openai&model=m")
-    levels = {c["name"]: c["level"] for c in result["checks"]}  # type: ignore[index]
+    levels = {c["name"]: c["level"] for c in result["checks"]}
     assert levels["Test command"] == "ok"
     assert levels["Model server"] == "fail"  # nothing listens on port 9
 
@@ -241,7 +248,7 @@ def test_a_read_only_viewer_refuses_every_change(repo: Path, fake_cli: Path) -> 
         assert request(config, "POST", "/api/launch", REQUEST)[0] == 403
         assert request(config, "POST", "/api/runs/r/nodes/n1/apply")[0] == 403
         assert request(config, "GET", "/api/launch/defaults")[0] == 404
-        assert request(config, "GET", "/api/repo")[1]["can_launch"] is False  # type: ignore[index]
+        assert request(config, "GET", "/api/repo")[1]["can_launch"] is False
     finally:
         httpd.shutdown()
         httpd.server_close()

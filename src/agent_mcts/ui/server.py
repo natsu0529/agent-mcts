@@ -213,7 +213,10 @@ class Handler(BaseHTTPRequestHandler):
             case ["api", "launch", "defaults"] if launcher:
                 self._json(launcher.defaults())
             case ["api", "launch", "preflight"] if launcher:
-                first = lambda key, default="": query.get(key, [default])[0]  # noqa: E731
+
+                def first(key: str) -> str:
+                    return query.get(key, [""])[0]
+
                 self._json(
                     launcher.preflight(
                         first("agent"),

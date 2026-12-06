@@ -20,7 +20,7 @@ import urllib.error
 import urllib.request
 from dataclasses import dataclass, field
 from pathlib import Path
-from typing import Any
+from typing import Any, cast
 
 from agent_mcts import project
 from agent_mcts.core.generated import default_command
@@ -66,6 +66,7 @@ class RunRequest:
     def parse(cls, body: Any) -> RunRequest:
         if not isinstance(body, dict):
             raise LaunchError("expected a JSON object")
+        body = cast(dict[str, Any], body)
         task = body.get("task")
         if not isinstance(task, str) or not task.strip():
             raise LaunchError("the task is empty")
@@ -338,11 +339,14 @@ def _openai_models(base_url: str, api_key_env: str | None) -> tuple[list[str], d
         request.add_header("Authorization", f"Bearer {key}")
     try:
         with urllib.request.urlopen(request, timeout=_PROBE_TIMEOUT_S) as response:
-            payload = json.loads(response.read(1_000_000))
+            payload: Any = json.loads(response.read(1_000_000))
     except (urllib.error.URLError, OSError, ValueError) as exc:
         reason = getattr(exc, "reason", exc)
         fix = ": start it with  ollama serve" if _is_ollama(base_url) else ""
         return [], _check("fail", "Model server", f"no answer from {base_url} ({reason}){fix}")
-    data = payload.get("data") if isinstance(payload, dict) else None
-    models = sorted(str(m["id"]) for m in data or [] if isinstance(m, dict) and "id" in m)
+    data: Any = cast(dict[str, Any], payload).get("data") if isinstance(payload, dict) else None
+    entries = cast(list[Any], data) if isinstance(data, list) else []
+    models = sorted(
+        str(cast(dict[str, Any], m)["id"]) for m in entries if isinstance(m, dict) and "id" in m
+    )
     return models, _check("ok", "Model server", f"{base_url} answers, {len(models)} models")
