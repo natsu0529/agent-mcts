@@ -159,6 +159,80 @@ python bench/lcb.py report bench/results/lcb/*
 measurement. Runs on local models are in `results/local/<model>/`, each with its own
 `REPORT.md`.
 
+### Tenth measurement: a 14B with the search against a 32B
+
+2026-12-07, on the machine of the ninth measurement (RTX 4090, 24 GB, WSL2, Ollama
+0.40.19, `--jobs 1`). On one 24 GB GPU a user can run a larger model once, or a smaller
+one several times with the search. This compares the two, on the ninth measurement's
+four tasks and on 18 recent AtCoder problems.
+
+**The four tasks** ([#79](https://github.com/natsu0529/agent-mcts/issues/79)). 40 runs of
+`qwen2.5-coder:32b` (`qwen2.5-coder:32b@b92d6a0bd47e`, 32.8B, Q4_K_M) in the `single`
+arm, ten repeats of `cron`, `duration`, `glob` and `mdinline`, set against the ninth
+measurement's 14B runs. The 32B loaded fully on the GPU only with context 16384,
+`OLLAMA_FLASH_ATTENTION=1` and `OLLAMA_KV_CACHE_TYPE=q8_0`; the Ollama log shows no
+prompt cut at that length. 15 minutes, no failed run. Results and report:
+[`results/local/qwen2.5-coder-32b/`](results/local/qwen2.5-coder-32b/REPORT.md).
+
+Hidden score, mean of ten runs per task:
+
+| | cron | duration | glob | mdinline | all 40 |
+|---|---:|---:|---:|---:|---:|
+| 14B, first attempt of the `generated` runs | 55% | 36% | 46% | 17% | 38% |
+| 14B, search with generated tests | 64% | 43% | 57% | 34% | **49%** |
+| 14B, best-of-N with generated tests | 60% | 51% | 57% | 38% | **51%** |
+| 32B, one attempt | 41% | 52% | 45% | 23% | 40% |
+
+The runs of the two models are independent, so they are not paired. Difference in
+hidden-test points, mean of the four per-task differences, with a 95% bootstrap
+interval resampled within each task:
+
+| | difference |
+|---|---:|
+| 14B search - 32B | +9.0 (+2.3 to +15.8) |
+| 14B best-of-N - 32B | +11.0 (+4.8 to +17.3) |
+| 14B first attempt - 32B | -1.8 (-9.0 to +5.5) |
+
+Memory, each model loaded alone as it was run (`nvidia-smi`, 781 MiB in use with nothing
+loaded):
+
+| model | context | `ollama ps` | `nvidia-smi` |
+|---|---:|---|---:|
+| 14B | 32768 | 15 GB, 100% GPU | 15,827 MiB |
+| 32B | 16384, flash attention, q8_0 KV cache | 21 GB, 100% GPU | 22,145 MiB |
+
+**AtCoder** ([#73](https://github.com/natsu0529/agent-mcts/issues/73)). The 18 tasks of
+`atcoder.py`, two repeats: the 14B in the `generated` arm (context 32768, 2 h 22 min, about
+half of it scoring every attempt on the hidden cases) and the 32B in the `single` arm (the
+settings above, 19 min). Results and report:
+[`results/atcoder/`](results/atcoder/REPORT.md).
+
+| | solved | easy | medium | hard | hidden tests passed |
+|---|---:|---:|---:|---:|---:|
+| 14B, first attempt | 31% | 92% | 0% | 0% | 58% |
+| 14B, search with generated tests | 33% | 100% | 0% | 0% | 64% |
+| 32B, one attempt | 33% | 100% | 0% | 0% | 54% |
+
+What it shows:
+
+- On the four tasks, the 14B with the search scored above the 32B, in about 70% of its
+  memory. Answering once, the two models scored the same, so the gain comes from
+  picking among attempts. The 32B was ahead only on `duration`.
+- It costs time: a `generated` run of the 14B took 6.2 minutes on average, writing the
+  tests included, against 0.3 minutes for an answer of the 32B.
+- On AtCoder the comparison came out level. Both solved every easy problem and no
+  medium or hard one; the 14B with the search and the 32B solved the same 12 runs, and
+  the search solved one run its first attempt had not. The 14B's first attempt already
+  matched the 32B there, which left the search nothing to add.
+- On AtCoder, 8 of the search's 36 answers (on four medium and hard problems) failed
+  exactly three hidden cases, as many as there are inputs at the limits of the
+  constraints. That points to answers that are right but too slow; we have not checked
+  it case by case. The generated tests use small inputs, so the search cannot see it.
+
+Caveats: one model family; four small tasks, and 18 contest problems with two repeats;
+one GPU. The 14B runs of the four tasks were made six days before the 32B's, with the
+same Ollama version.
+
 ### Ninth measurement: a 14B local model
 
 2026-12-01, `qwen2.5-coder:14b` (`qwen2.5-coder:14b@9ec8897f747e`, 14.8B, Q4_K_M, context
