@@ -139,13 +139,17 @@ def default_command(value_command: str) -> str | None:
     `python -m pytest -q tests` becomes `python -m pytest -q {file}`: keep everything up
     to the word `pytest` (the interpreter, `uv run`, ...) and drop the rest. None when
     the value command does not run pytest.
+
+    The last `pytest` is the one that runs: in `uv run --with pytest pytest -q` the
+    first is the package `--with` installs, and cutting there would hand the rest of
+    the command (`-q -p ...`) to uv.
     """
     try:
         words = shlex.split(value_command)
     except ValueError:
         return None
-    for i, word in enumerate(words):
-        if PurePosixPath(word).name in ("pytest", "py.test"):
+    for i in range(len(words) - 1, -1, -1):
+        if PurePosixPath(words[i]).name in ("pytest", "py.test"):
             return shlex.join(words[: i + 1]) + " -q -p no:cacheprovider {file}"
     return None
 
