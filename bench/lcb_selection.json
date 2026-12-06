@@ -1,0 +1,297 @@
+{
+  "dataset": "livecodebench/code_generation_lite",
+  "revision": "0fe84c3912ea0c4d4a78037083943e8f0c4dd505",
+  "file": "test6.jsonl",
+  "seed": 2025,
+  "per_cell": 6,
+  "problems": [
+    {
+      "task": "lcb-abc395_b",
+      "question_id": "abc395_b",
+      "platform": "atcoder",
+      "difficulty": "easy",
+      "contest_date": "2025-03-01",
+      "title": "Make Target"
+    },
+    {
+      "task": "lcb-abc388_a",
+      "question_id": "abc388_a",
+      "platform": "atcoder",
+      "difficulty": "easy",
+      "contest_date": "2025-01-11",
+      "title": "?UPC"
+    },
+    {
+      "task": "lcb-abc397_a",
+      "question_id": "abc397_a",
+      "platform": "atcoder",
+      "difficulty": "easy",
+      "contest_date": "2025-03-15",
+      "title": "Thermometer"
+    },
+    {
+      "task": "lcb-abc394_b",
+      "question_id": "abc394_b",
+      "platform": "atcoder",
+      "difficulty": "easy",
+      "contest_date": "2025-02-22",
+      "title": "cat"
+    },
+    {
+      "task": "lcb-abc389_b",
+      "question_id": "abc389_b",
+      "platform": "atcoder",
+      "difficulty": "easy",
+      "contest_date": "2025-01-18",
+      "title": "tcaF"
+    },
+    {
+      "task": "lcb-abc395_a",
+      "question_id": "abc395_a",
+      "platform": "atcoder",
+      "difficulty": "easy",
+      "contest_date": "2025-03-01",
+      "title": "Strictly Increasing?"
+    },
+    {
+      "task": "lcb-abc387_f",
+      "question_id": "abc387_f",
+      "platform": "atcoder",
+      "difficulty": "hard",
+      "contest_date": "2025-01-04",
+      "title": "Count Arrays"
+    },
+    {
+      "task": "lcb-abc396_e",
+      "question_id": "abc396_e",
+      "platform": "atcoder",
+      "difficulty": "hard",
+      "contest_date": "2025-03-08",
+      "title": "Min of Restricted Sum"
+    },
+    {
+      "task": "lcb-abc396_f",
+      "question_id": "abc396_f",
+      "platform": "atcoder",
+      "difficulty": "hard",
+      "contest_date": "2025-03-08",
+      "title": "Rotated Inversions"
+    },
+    {
+      "task": "lcb-abc400_g",
+      "question_id": "abc400_g",
+      "platform": "atcoder",
+      "difficulty": "hard",
+      "contest_date": "2025-04-05",
+      "title": "Patisserie ABC 3"
+    },
+    {
+      "task": "lcb-abc392_g",
+      "question_id": "abc392_g",
+      "platform": "atcoder",
+      "difficulty": "hard",
+      "contest_date": "2025-02-08",
+      "title": "Fine Triplets"
+    },
+    {
+      "task": "lcb-abc389_e",
+      "question_id": "abc389_e",
+      "platform": "atcoder",
+      "difficulty": "hard",
+      "contest_date": "2025-01-18",
+      "title": "Square Price"
+    },
+    {
+      "task": "lcb-abc396_c",
+      "question_id": "abc396_c",
+      "platform": "atcoder",
+      "difficulty": "medium",
+      "contest_date": "2025-03-08",
+      "title": "Buy Balls"
+    },
+    {
+      "task": "lcb-arc195_a",
+      "question_id": "arc195_a",
+      "platform": "atcoder",
+      "difficulty": "medium",
+      "contest_date": "2025-03-23",
+      "title": "Twice Subsequence"
+    },
+    {
+      "task": "lcb-abc389_d",
+      "question_id": "abc389_d",
+      "platform": "atcoder",
+      "difficulty": "medium",
+      "contest_date": "2025-01-18",
+      "title": "Squares in Circle"
+    },
+    {
+      "task": "lcb-abc388_c",
+      "question_id": "abc388_c",
+      "platform": "atcoder",
+      "difficulty": "medium",
+      "contest_date": "2025-01-11",
+      "title": "Various Kagamimochi"
+    },
+    {
+      "task": "lcb-arc192_a",
+      "question_id": "arc192_a",
+      "platform": "atcoder",
+      "difficulty": "medium",
+      "contest_date": "2025-02-09",
+      "title": "ARC Arc"
+    },
+    {
+      "task": "lcb-abc391_d",
+      "question_id": "abc391_d",
+      "platform": "atcoder",
+      "difficulty": "medium",
+      "contest_date": "2025-02-01",
+      "title": "Gravity"
+    },
+    {
+      "task": "lcb-lc3788",
+      "question_id": "3788",
+      "platform": "leetcode",
+      "difficulty": "easy",
+      "contest_date": "2025-03-15",
+      "title": "maximum-unique-subarray-sum-after-deletion"
+    },
+    {
+      "task": "lcb-lc3709",
+      "question_id": "3709",
+      "platform": "leetcode",
+      "difficulty": "easy",
+      "contest_date": "2025-02-15",
+      "title": "find-special-substring-of-length-k"
+    },
+    {
+      "task": "lcb-lc3736",
+      "question_id": "3736",
+      "platform": "leetcode",
+      "difficulty": "easy",
+      "contest_date": "2025-02-01",
+      "title": "find-valid-pair-of-adjacent-digits-in-string"
+    },
+    {
+      "task": "lcb-lc3704",
+      "question_id": "3704",
+      "platform": "leetcode",
+      "difficulty": "easy",
+      "contest_date": "2025-01-25",
+      "title": "count-partitions-with-even-sum-difference"
+    },
+    {
+      "task": "lcb-lc3768",
+      "question_id": "3768",
+      "platform": "leetcode",
+      "difficulty": "easy",
+      "contest_date": "2025-02-22",
+      "title": "check-if-digits-are-equal-in-string-after-operations-i"
+    },
+    {
+      "task": "lcb-lc3799",
+      "question_id": "3799",
+      "platform": "leetcode",
+      "difficulty": "easy",
+      "contest_date": "2025-03-15",
+      "title": "unique-3-digit-even-numbers"
+    },
+    {
+      "task": "lcb-lc3784",
+      "question_id": "3784",
+      "platform": "leetcode",
+      "difficulty": "hard",
+      "contest_date": "2025-03-15",
+      "title": "longest-common-prefix-of-k-strings-after-removal"
+    },
+    {
+      "task": "lcb-lc3783",
+      "question_id": "3783",
+      "platform": "leetcode",
+      "difficulty": "hard",
+      "contest_date": "2025-03-01",
+      "title": "permutations-iv"
+    },
+    {
+      "task": "lcb-lc3692",
+      "question_id": "3692",
+      "platform": "leetcode",
+      "difficulty": "hard",
+      "contest_date": "2025-02-15",
+      "title": "shortest-matching-substring"
+    },
+    {
+      "task": "lcb-lc3717",
+      "question_id": "3717",
+      "platform": "leetcode",
+      "difficulty": "hard",
+      "contest_date": "2025-03-29",
+      "title": "minimum-operations-to-make-elements-within-k-subarrays-equal"
+    },
+    {
+      "task": "lcb-lc3789",
+      "question_id": "3789",
+      "platform": "leetcode",
+      "difficulty": "hard",
+      "contest_date": "2025-03-08",
+      "title": "maximize-subarrays-after-removing-one-conflicting-pair"
+    },
+    {
+      "task": "lcb-lc3674",
+      "question_id": "3674",
+      "platform": "leetcode",
+      "difficulty": "hard",
+      "contest_date": "2025-01-11",
+      "title": "count-non-decreasing-subarrays-after-k-operations"
+    },
+    {
+      "task": "lcb-lc3794",
+      "question_id": "3794",
+      "platform": "leetcode",
+      "difficulty": "medium",
+      "contest_date": "2025-03-22",
+      "title": "find-the-minimum-amount-of-time-to-brew-potions"
+    },
+    {
+      "task": "lcb-lc3748",
+      "question_id": "3748",
+      "platform": "leetcode",
+      "difficulty": "medium",
+      "contest_date": "2025-02-08",
+      "title": "sort-matrix-by-diagonals"
+    },
+    {
+      "task": "lcb-lc3791",
+      "question_id": "3791",
+      "platform": "leetcode",
+      "difficulty": "medium",
+      "contest_date": "2025-03-08",
+      "title": "fruits-into-baskets-iii"
+    },
+    {
+      "task": "lcb-lc3760",
+      "question_id": "3760",
+      "platform": "leetcode",
+      "difficulty": "medium",
+      "contest_date": "2025-02-08",
+      "title": "assign-elements-to-groups-with-constraints"
+    },
+    {
+      "task": "lcb-lc3764",
+      "question_id": "3764",
+      "platform": "leetcode",
+      "difficulty": "medium",
+      "contest_date": "2025-02-22",
+      "title": "maximum-sum-with-at-most-k-elements"
+    },
+    {
+      "task": "lcb-lc3759",
+      "question_id": "3759",
+      "platform": "leetcode",
+      "difficulty": "medium",
+      "contest_date": "2025-03-08",
+      "title": "choose-k-elements-with-maximum-sum"
+    }
+  ]
+}
