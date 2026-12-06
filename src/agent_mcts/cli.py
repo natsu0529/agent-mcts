@@ -771,8 +771,12 @@ def ui(
     no_browser: Annotated[
         bool, typer.Option("--no-browser", help="Print the URL without opening it.")
     ] = False,
+    read_only: Annotated[
+        bool,
+        typer.Option("--read-only", help="Only watch runs: no starting, stopping or applying."),
+    ] = False,
 ) -> None:
-    """Open a read-only page of this repository's runs, live while a search runs."""
+    """Open a page to start, watch, compare and apply this repository's runs."""
     from agent_mcts import ui as viewer  # the server is only imported when asked for
 
     try:
@@ -782,8 +786,9 @@ def ui(
     if not viewer.is_loopback(host):
         console.print(
             f"[yellow]warning:[/] binding to {escape(host)} lets other machines reach this "
-            "page; only the token keeps them out. To view a remote machine's runs, keep the "
-            "default and forward the port: ssh -L 8765:127.0.0.1:8765 <host>"
+            "page; only the token keeps them out, so it is read-only. To use a remote "
+            "machine's page, keep the default and forward the port: "
+            "ssh -L 8765:127.0.0.1:8765 <host>"
         )
 
     def announce(url: str) -> None:
@@ -792,6 +797,13 @@ def ui(
         console.print("[dim]Ctrl-C to stop.[/]")
 
     try:
-        viewer.serve(repo, host=host, port=port, open_browser=not no_browser, announce=announce)
+        viewer.serve(
+            repo,
+            host=host,
+            port=port,
+            open_browser=not no_browser,
+            read_only=read_only,
+            announce=announce,
+        )
     except OSError as exc:
         _fail(f"could not start the viewer on {host}:{port}: {exc}")

@@ -1,9 +1,11 @@
-// agent-mcts viewer: the runs of a repository, one run's tree, node details and diffs.
-// Read only. Text from the journal is always inserted as text, never as HTML.
+// agent-mcts ui: the runs of a repository, one run's tree, node details and diffs, and
+// (unless the viewer is read-only) a form to start a run, a stop button and apply.
+// Text from the journal is always inserted as text, never as HTML.
 "use strict";
 
 const main = document.getElementById("main");
 let stopCurrent = () => {};
+const ui = { canLaunch: false };
 
 // --- small helpers -------------------------------------------------------------------
 
@@ -44,6 +46,18 @@ async function api(path) {
   const body = await response.json().catch(() => ({}));
   if (!response.ok) throw new Error(body.error || `${response.status} ${response.statusText}`);
   return body;
+}
+
+// State-changing requests: JSON, plus a header a page on another site cannot send.
+async function post(path, body = {}) {
+  const response = await fetch(path, {
+    method: "POST", credentials: "same-origin",
+    headers: { "Content-Type": "application/json", "X-Agent-MCTS": "1" },
+    body: JSON.stringify(body),
+  });
+  const result = await response.json().catch(() => ({}));
+  if (!response.ok) throw new Error(result.error || `${response.status} ${response.statusText}`);
+  return result;
 }
 
 const isNum = (x) => typeof x === "number" && !Number.isNaN(x);
@@ -103,20 +117,31 @@ async function showRuns() {
       main.replaceChildren(el("p", { class: "callout warn" }, `Could not list runs: ${error.message}`));
       return;
     }
+    const launch = ui.canLaunch ? await api("/api/launch").catch(() => null) : null;
+    const starting = launch && launch.state === "running" && !launch.run_id
+      ? el("a", { class: "callout starting", href: "#/new" }, el("span", { class: "spin-dot" }),
+        el("div", {}, el("strong", {}, "A run is starting"), " — writing tests and scoring the untouched code. ",
+          el("span", { class: "muted" }, "Open to follow its output.")))
+      : null;
+    const newButton = ui.canLaunch ? el("a", { class: "btn primary", href: "#/new" }, "+ New run") : null;
     if (!rows.length) {
-      main.replaceChildren(el("section", { class: "empty" },
+      main.replaceChildren(starting || "", el("section", { class: "empty" },
         el("div", { class: "empty-mark" }, treeMark()),
         el("h1", {}, "No runs yet"),
-        el("p", { class: "muted" }, "Start a search in this repository and it appears here as it starts:"),
+        ui.canLaunch
+          ? [el("p", { class: "muted" }, "Start a search here, or in a terminal; either way it appears here as it starts."),
+            el("p", {}, newButton)]
+          : el("p", { class: "muted" }, "Start a search in this repository and it appears here as it starts:"),
         el("pre", { class: "cmd" }, 'agent-mcts run "<what to fix>"'),
         el("p", { class: "muted small" }, "A local model: add ", el("code", {}, "--agent openai --model qwen2.5-coder:7b"), "."),
       ));
     } else {
-      main.replaceChildren(
+      main.replaceChildren(...[
         el("div", { class: "page-head" }, el("h1", {}, "Runs"),
-          el("span", { class: "muted" }, `${rows.length} in this repository`)),
+          el("span", { class: "muted" }, `${rows.length} in this repository`), el("span", { class: "spacer" }), newButton),
+        starting,
         el("div", { class: "run-list" }, rows.map(runCard)),
-      );
+      ].filter(Boolean));
     }
     timer = setTimeout(render, 5000);
   };
@@ -239,9 +264,21 @@ function runHeader(run, state) {
   const live = run.state === "running"
     ? el("span", { class: `live ${state.connected ? "on" : ""}` }, state.connected ? "live" : "connecting…")
     : null;
+  const stop = ui.canLaunch && run.launched_here && run.state === "running"
+    ? el("button", {
+      class: "danger", disabled: state.stopping,
+      onclick: async (event) => {
+        if (!confirm("Stop this search? Attempts in flight are cut off; the tree so far is kept, and `agent-mcts resume` can continue it.")) return;
+        event.target.disabled = true;
+        event.target.textContent = "Stopping…";
+        state.stopping = true;
+        try { await post("/api/launch/stop"); } catch (error) { alert(`Could not stop: ${error.message}`); state.stopping = false; event.target.disabled = false; }
+      },
+    }, state.stopping ? "Stopping…" : "■ Stop")
+    : null;
   return el("header", { class: "run-head" },
     el("a", { href: "#/", class: "back" }, "← all runs"),
-    el("div", { class: "run-title" }, el("h1", {}, firstLine), pill(run.state), live),
+    el("div", { class: "run-title" }, el("h1", {}, firstLine), pill(run.state), live, el("span", { class: "spacer" }), stop),
     run.meta.task.includes("\n") ? el("details", { class: "task-full" }, el("summary", {}, "full task"),
       el("pre", {}, run.meta.task)) : null,
     el("div", { class: "muted small facts" }, runFacts(run).map((f, i) => [i ? el("span", { class: "dot" }, "·") : null, f])),
@@ -318,7 +355,7 @@ function selectionNote(run) {
     if (!run.best_id) return null;
     return el("div", { class: "callout" }, icon,
       el("div", {}, el("strong", {}, `Offered: ${run.best_id}`), " — the highest reward. ",
-        el("span", { class: "muted" }, "agent-mcts apply stages it.")));
+        el("span", { class: "muted" }, ui.canLaunch ? "Apply… on it stages it in your working tree." : "agent-mcts apply stages it.")));
   }
   if (!selection.node_id) {
     return el("div", { class: "callout warn" }, icon, el("div", {}, "The final comparison could not choose: ",
@@ -578,6 +615,14 @@ function nodeView(run, node, state) {
   } else {
     body = node.prompt ? el("pre", { class: "output wrap" }, node.prompt) : el("p", { class: "muted" }, "No prompt (the baseline runs no agent).");
   }
+  if (ui.canLaunch && node.parent_id !== null && node.branch && node.status === "evaluated") {
+    head.append(el("span", { class: "spacer" }), el("button", {
+      class: node.id === run.best_id ? "primary" : "",
+      disabled: run.state === "running",
+      title: run.state === "running" ? "Apply once the search has finished" : "Stage this attempt's changes in your working tree",
+      onclick: () => applyDialog(run, node),
+    }, "Apply…"));
+  }
   return el("article", { class: "panel node-panel" }, head, scores, facts,
     exp ? el("div", { class: "callout subtle small" }, exp) : null, el("div", { class: "tab-body" }, body));
 }
@@ -645,13 +690,261 @@ function renderDiff(text) {
   )));
 }
 
+// --- new run -------------------------------------------------------------------------
+
+const AGENTS = [
+  ["openai", "Local model", "Ollama, llama.cpp, vLLM, LM Studio"],
+  ["claude", "Claude Code", "the claude CLI"],
+  ["codex", "Codex CLI", "the codex CLI"],
+];
+const STRATEGIES = [
+  ["tree", "Tree search", "Revises the promising attempts and shows how each revision fared. The default."],
+  ["best-of-n", "Best of N", "Every attempt a fresh one, scored as well. With parallel attempts they all run at once."],
+];
+
+async function showNew() {
+  let timer = 0, probe = 0, alive = true;
+  stopCurrent = () => { alive = false; clearTimeout(timer); clearTimeout(probe); };
+
+  const launch = await api("/api/launch").catch(() => null);
+  if (launch && launch.state === "running") return followLaunch(launch, () => alive, (t) => { timer = t; });
+
+  let defaults;
+  try {
+    defaults = await api("/api/launch/defaults");
+  } catch (error) {
+    main.replaceChildren(el("p", { class: "callout warn" }, `Could not read the project settings: ${error.message}`));
+    return;
+  }
+  const form = {
+    task: "", agent: defaults.agent, model: defaults.model || (defaults.agent === "openai" ? "qwen2.5-coder:7b" : ""),
+    strategy: defaults.strategy || "tree", max_nodes: Math.min(defaults.max_nodes || 8, 100),
+    parallel: defaults.parallel || 1, generate_tests: defaults.agent === "openai" ? true : Boolean(defaults.generate_tests),
+    value: defaults.value || "",
+  };
+  if (form.agent === "openai" && form.max_nodes > 12) form.max_nodes = 8;
+  let checks = null, models = [];
+
+  const checkList = el("div", { class: "checks" }, el("p", { class: "muted small" }, "Checking…"));
+  const command = el("pre", { class: "cmd small" });
+  const startBtn = el("button", { class: "primary big", type: "submit" }, "Start the search");
+  const modelInput = el("input", { id: "f-model", list: "f-models", autocomplete: "off", spellcheck: "false" });
+  const modelList = el("datalist", { id: "f-models" });
+  const modelRow = el("label", { class: "field" });
+
+  const refreshCommand = () => {
+    const q = (x) => (/^[\w.:/@+-]+$/.test(x) ? x : `'${x.replace(/'/g, "'\\''")}'`);
+    const parts = ["agent-mcts run", `--agent ${form.agent}`];
+    if (form.model) parts.push(`--model ${q(form.model)}`);
+    parts.push(`--strategy ${form.strategy}`, `-n ${form.max_nodes}`);
+    if (form.parallel > 1) parts.push(`-j ${form.parallel}`);
+    parts.push(form.generate_tests ? "--generate-tests" : "--no-generate-tests");
+    if (form.value && form.value !== defaults.value) parts.push(`--value ${q(form.value)}`);
+    const line = form.task.trim().split("\n")[0];
+    parts.push(line ? q(line.length > 60 ? `${line.slice(0, 60)}…` : line) : "<task>");
+    command.textContent = parts.join(" ");
+    const blocked = !form.task.trim() || !checks || checks.some((c) => c.level === "fail");
+    startBtn.disabled = blocked;
+  };
+
+  const runChecks = () => {
+    clearTimeout(probe);
+    probe = setTimeout(async () => {
+      const qs = new URLSearchParams({ agent: form.agent, model: form.model || "", generate_tests: String(form.generate_tests), value: form.value || "" });
+      try {
+        const result = await api(`/api/launch/preflight?${qs}`);
+        if (!alive) return;
+        checks = result.checks;
+        models = result.models || [];
+      } catch (error) {
+        checks = [{ level: "fail", name: "Checks", detail: error.message }];
+      }
+      modelList.replaceChildren(...models.map((m) => el("option", { value: m })));
+      checkList.replaceChildren(...checks.map((c) => el("div", { class: `check ${c.level}` },
+        el("span", { class: "check-icon" }, { ok: "✓", warn: "!", fail: "✕" }[c.level] || "·"),
+        el("div", {}, el("strong", {}, c.name), el("div", { class: "muted small" }, c.detail)))));
+      refreshCommand();
+    }, 350);
+  };
+
+  const choice = (name, options, current, onPick) => el("div", { class: `choices ${name}`, role: "radiogroup" },
+    options.map(([key, label, note]) => el("button", {
+      type: "button", class: `choice ${current() === key ? "on" : ""}`, role: "radio",
+      "aria-checked": current() === key ? "true" : "false",
+      onclick: (event) => {
+        onPick(key);
+        for (const b of event.currentTarget.parentNode.children) {
+          b.classList.toggle("on", b === event.currentTarget);
+          b.setAttribute("aria-checked", b === event.currentTarget ? "true" : "false");
+        }
+      },
+    }, el("strong", {}, label), el("span", { class: "muted small" }, note))));
+
+  const renderModel = () => {
+    modelInput.value = form.model || "";
+    modelInput.placeholder = form.agent === "openai" ? "qwen2.5-coder:7b" : "the CLI's default";
+    modelRow.replaceChildren(el("span", { class: "label" }, "Model"), modelInput, modelList,
+      el("span", { class: "muted small" }, form.agent === "openai" ? "Pick one the server has, or type a name." : "Leave empty for the agent's default."));
+  };
+  modelInput.addEventListener("input", () => { form.model = modelInput.value.trim(); runChecks(); refreshCommand(); });
+  renderModel();
+
+  const number = (key, min, max) => {
+    const input = el("input", { type: "number", min, max, value: form[key], class: "num-input" });
+    input.addEventListener("input", () => {
+      const v = Math.round(Number(input.value));
+      if (v >= min && v <= max) { form[key] = v; refreshCommand(); }
+    });
+    return input;
+  };
+  const taskInput = el("textarea", { id: "f-task", rows: 5, placeholder: "e.g. Implement duration.parse as its docstring specifies", required: true });
+  taskInput.addEventListener("input", () => { form.task = taskInput.value; refreshCommand(); });
+  const valueInput = el("input", { value: form.value, spellcheck: "false", class: "mono" });
+  valueInput.addEventListener("input", () => { form.value = valueInput.value.trim(); runChecks(); refreshCommand(); });
+  const genBox = el("input", { type: "checkbox", checked: form.generate_tests });
+  genBox.addEventListener("change", () => { form.generate_tests = genBox.checked; runChecks(); refreshCommand(); });
+
+  const error = el("div");
+  const submit = async (event) => {
+    event.preventDefault();
+    startBtn.disabled = true;
+    error.replaceChildren();
+    try {
+      const status = await post("/api/launch", { ...form, task: form.task.trim(), model: form.model || null, value: form.value || null });
+      followLaunch(status, () => alive, (t) => { timer = t; });
+    } catch (e) {
+      error.replaceChildren(el("p", { class: "callout warn" }, `Could not start: ${e.message}`));
+      startBtn.disabled = false;
+    }
+  };
+
+  main.replaceChildren(
+    el("a", { href: "#/", class: "back" }, "← all runs"),
+    el("div", { class: "page-head" }, el("h1", {}, "New run")),
+    el("form", { class: "new-run", onsubmit: submit },
+      el("div", { class: "panel form-main" },
+        el("label", { class: "field", for: "f-task" }, el("span", { class: "label" }, "Task"), taskInput,
+          el("span", { class: "muted small" }, "What to change, as you would tell a colleague. Each attempt gets this text.")),
+        el("div", { class: "field" }, el("span", { class: "label" }, "Agent"),
+          choice("agents", AGENTS, () => form.agent, (key) => {
+            form.agent = key;
+            if (key === "openai" && !form.model) form.model = "qwen2.5-coder:7b";
+            if (key !== "openai" && form.model && form.model.includes(":")) form.model = "";
+            renderModel(); runChecks(); refreshCommand();
+          })),
+        modelRow,
+        el("div", { class: "field" }, el("span", { class: "label" }, "How to spend the attempts"),
+          choice("strategies", STRATEGIES, () => form.strategy, (key) => { form.strategy = key; refreshCommand(); })),
+        el("div", { class: "field-row" },
+          el("label", { class: "field" }, el("span", { class: "label" }, "Attempts"), number("max_nodes", 1, 100),
+            el("span", { class: "muted small" }, "Each is one full agent episode.")),
+          el("label", { class: "field" }, el("span", { class: "label" }, "At once"), number("parallel", 1, 16),
+            el("span", { class: "muted small" }, "Needs a server that serves requests in parallel."))),
+        el("label", { class: "field check-field" }, genBox,
+          el("div", {}, el("strong", {}, "Write tests from the task and score on them too"),
+            el("div", { class: "muted small" }, "What raised the score on local models. Needs a pytest test command, or generate_command in the settings."))),
+        el("label", { class: "field" }, el("span", { class: "label" }, "Test command"), valueInput,
+          el("span", { class: "muted small" }, defaults.configured_value ? "From .agent-mcts.toml." : "Detected; change it if it is wrong.")),
+      ),
+      el("aside", { class: "form-side" },
+        el("section", { class: "panel" }, el("div", { class: "panel-head" }, el("h2", {}, "Before starting")), checkList),
+        el("section", { class: "panel" }, el("div", { class: "panel-head" }, el("h2", {}, "Same as")), command),
+        startBtn, error,
+      ),
+    ),
+  );
+  taskInput.focus();
+  refreshCommand();
+  runChecks();
+}
+
+// While a launched run has not written its journal yet (tests being written, baseline
+// being scored), show its output; once it has, go to its page.
+function followLaunch(status, alive, setTimer) {
+  const log = el("pre", { class: "output launch-log" });
+  const head = el("div", { class: "launch-head" });
+  const stop = el("button", { class: "danger", onclick: async () => {
+    if (!confirm("Stop this run?")) return;
+    try { await post("/api/launch/stop"); } catch (error) { alert(error.message); }
+  } }, "■ Stop");
+  main.replaceChildren(el("a", { href: "#/", class: "back" }, "← all runs"),
+    el("section", { class: "panel launch" }, head, log));
+  const update = (s) => {
+    if (s.run_id) { location.hash = `#/run/${encodeURIComponent(s.run_id)}`; return; }
+    if (s.state === "running") {
+      head.replaceChildren(el("span", { class: "spin-dot" }),
+        el("div", {}, el("h1", {}, s.stopping ? "Stopping…" : "Starting the search"),
+          el("div", { class: "muted small" }, `${duration(s.elapsed_s)} · writing tests and scoring the untouched code comes first`)),
+        el("span", { class: "spacer" }), s.stopping ? null : stop);
+    } else {
+      head.replaceChildren(el("div", {}, el("h1", {}, "The run ended before it started searching"),
+        el("div", { class: "muted small" }, `exit code ${s.returncode}. Its output is below.`)),
+        el("span", { class: "spacer" }), el("a", { class: "btn", href: "#/new", onclick: () => setTimeout(route, 0) }, "Back to the form"));
+    }
+    log.textContent = s.log || "(no output yet)";
+    log.scrollTop = log.scrollHeight;
+    if (s.state === "running") {
+      setTimer(setTimeout(async () => {
+        if (!alive()) return;
+        try { update(await api("/api/launch")); } catch { setTimer(setTimeout(() => alive() && update(s), 2000)); }
+      }, 1000));
+    }
+  };
+  update(status);
+}
+
+// --- apply ---------------------------------------------------------------------------
+
+async function applyDialog(run, node) {
+  const body = el("div", { class: "dialog-body" }, el("p", { class: "muted" }, "Loading the change…"));
+  const applyBtn = el("button", { class: "primary", disabled: true }, `Apply ${node.id}`);
+  const cancel = el("button", { onclick: () => dialog.close() }, "Cancel");
+  const dialog = el("dialog", { class: "apply-dialog" },
+    el("h3", {}, `Apply ${node.id}?`),
+    el("p", {}, "Its changes are staged in your working tree with ", el("code", {}, "git merge --squash"),
+      ". Nothing is committed: review them with ", el("code", {}, "git diff --cached"), ", then commit."),
+    body, el("div", { class: "dialog-actions" }, cancel, applyBtn));
+  dialog.addEventListener("close", () => dialog.remove());
+  document.body.append(dialog);
+  dialog.showModal();
+  try {
+    const result = await api(`/api/runs/${encodeURIComponent(run.meta.run_id)}/nodes/${node.id}/diff?against=base`);
+    const ring = el("span", { class: "score-ring small-ring" }, pct(node.reward));
+    ring.style.borderColor = rewardColor(node.reward);
+    body.replaceChildren(el("div", { class: "apply-summary" }, ring,
+      el("div", {}, el("strong", {}, `${node.id} · ${kindOf(run, node)}`),
+        el("div", { class: "muted small" }, result.stat || "no changes"))));
+    applyBtn.disabled = !result.diff;
+  } catch (error) {
+    body.replaceChildren(el("p", { class: "callout warn" }, `No diff: ${error.message}`));
+  }
+  applyBtn.addEventListener("click", async () => {
+    applyBtn.disabled = true;
+    applyBtn.textContent = "Applying…";
+    try {
+      const result = await post(`/api/runs/${encodeURIComponent(run.meta.run_id)}/nodes/${node.id}/apply`);
+      body.replaceChildren(
+        el("p", { class: `callout ${result.ok ? "ok" : "warn"}` }, result.ok ? `Staged ${node.id}.` : "Not applied."),
+        result.output ? el("pre", { class: "output wrap" }, result.output) : null);
+      applyBtn.remove();
+      cancel.textContent = "Close";
+    } catch (error) {
+      body.append(el("p", { class: "callout warn" }, `Could not apply: ${error.message}`));
+      applyBtn.textContent = `Apply ${node.id}`;
+      applyBtn.disabled = false;
+    }
+  });
+}
+
 // --- routing -------------------------------------------------------------------------
 
 function route() {
+  for (const dialog of document.querySelectorAll("dialog")) dialog.close();
   stopCurrent();
   stopCurrent = () => {};
   const match = location.hash.match(/^#\/run\/(.+)$/);
   if (match) showRun(decodeURIComponent(match[1]));
+  else if (location.hash === "#/new" && ui.canLaunch) showNew();
   else showRuns();
 }
 
@@ -660,5 +953,6 @@ api("/api/repo").then((info) => {
   const repo = info.repo || "";
   document.getElementById("repo").textContent = repo.split("/").filter(Boolean).at(-1) || repo;
   document.getElementById("repo").title = repo;
-}).catch(() => {});
-route();
+  ui.canLaunch = Boolean(info.can_launch);
+  document.getElementById("mode").textContent = ui.canLaunch ? "" : "read-only";
+}).catch(() => {}).finally(route);

@@ -12,10 +12,10 @@ A local 7B or 14B model rarely gets a task right on its first try. agent-mcts ru
 uv tool install agent-mcts
 ollama pull qwen2.5-coder:7b
 cd your-project
-agent-mcts ui                     # terminal 1: opens the page in your browser
-agent-mcts run --agent openai --model qwen2.5-coder:7b --generate-tests "fix the date parser"   # terminal 2
-agent-mcts apply                  # stage the chosen attempt; review and commit it yourself
+agent-mcts ui                     # New run → watch the tree grow → Apply… the answer
 ```
+
+The same from a terminal: `agent-mcts run --agent openai --model qwen2.5-coder:7b --generate-tests "fix the date parser"`, then `agent-mcts apply` to stage the chosen attempt for you to review and commit.
 
 It drives Claude Code the same way (measured with `haiku`), and ships a Codex CLI adapter tested so far only against a fake `codex` binary ([Supported agents](#supported-agents)).
 
@@ -46,16 +46,21 @@ max_nodes = 5                # attempts per run, as in the measurements
 ```
 
 ```bash
-agent-mcts ui                          # terminal 1: the page opens in your browser
-agent-mcts run "fix the date parser"   # terminal 2: watch the run appear and grow
-agent-mcts apply                       # stage the chosen attempt, review, commit
+agent-mcts ui                          # the page opens in your browser: New run, then Apply…
 ```
+
+Or from a terminal: `agent-mcts run "fix the date parser"`, then `agent-mcts apply`. A run started in a terminal shows up on the page too.
 
 The model sees the repository's text files in its prompt and replies with whole files, so this suits small repositories and libraries. A bigger model helps most: the 14B's first attempt scored higher than anything the 7B returned after five episodes of search. How the local-model adapter works and its limits: [docs/configuration.md](docs/configuration.md#local-models).
 
-## Watch it in your browser
+## Start, watch and apply in your browser
 
-`agent-mcts ui` serves a read-only page on `127.0.0.1` and opens it with a token in the URL. It follows a running search live:
+`agent-mcts ui` serves a page on `127.0.0.1` and opens it with a token in the URL.
+
+- **New run**: the task, the agent, the model (a list from your Ollama or other server), tree search or best-of-N, the number of attempts, and generated tests. Before you start it checks that the server answers, the model is there and the test command is found, and it shows the same run as a command line. Stop ends a run as Ctrl-C would: the tree so far is kept, and `agent-mcts resume` continues it.
+- **Apply…** on any attempt stages its changes in your working tree (`git merge --squash`). Nothing is committed: review with `git diff --cached`, then commit.
+
+It follows a running search live:
 
 - **the tree** as a graph, each attempt coloured by its score, the running one spinning, the answer it will offer ringed in gold;
 - **the numbers**: attempts used, best score and its gain over your untouched code, elapsed time, tokens;
@@ -64,6 +69,8 @@ The model sees the repository's text files in its prompt and replies with whole 
 - **two attempts side by side**: shift-click a second node.
 
 If the GPU is on another machine, run `agent-mcts ui --no-browser` there and forward the port: `ssh -L 8765:127.0.0.1:8765 <gpu-host>`, then open the printed URL on your laptop. The terminal shows the same tree as text, if you prefer it.
+
+The page can start processes that edit code, so it only does so on a loopback address. Every request needs the start-up token, and a request that starts, stops or applies must also come from the page itself, not from another site open in the same browser. `--read-only` turns those controls off. Any other `--host` is read-only too.
 
 ## Does it help?
 
@@ -155,7 +162,7 @@ agent-mcts show        # inspect the tree; `show n3` prints a node's prompt, sum
 agent-mcts resume      # continue the latest run where it stopped (`resume -n 20` raises the budget)
 agent-mcts apply       # stage the best node's changes (squash merge — you review and commit)
 agent-mcts apply n2    # ...or pick a different branch
-agent-mcts ui          # the same, in the browser
+agent-mcts ui          # the same in the browser, and start, stop and apply runs there
 ```
 
 ## How it works

@@ -114,7 +114,7 @@ For a server on another machine, set `base_url`; for one that wants a key, put t
 
 **Which strategy.** Turn on `generate_tests`: on `qwen2.5-coder` 7B and 14B, picking among attempts by generated tests is what raised the score. How the attempts are spent mattered less. The default tree search and best-of-N (`strategy = "best-of-n"` or `--strategy best-of-n`, every attempt a fresh one) scored within noise of each other, and both beat revising one attempt in a line ([bench](../bench/README.md#ninth-measurement-a-14b-local-model)). The tree shows how each revision fared; best-of-N can run every attempt at once with `-j`, if the server serves requests in parallel (`OLLAMA_NUM_PARALLEL`, llama.cpp `-np`, vLLM).
 
-**Watching it.** `agent-mcts ui` shows the runs in the browser, live. When the model runs on another machine, start the viewer there with `--no-browser` and forward its port over SSH (`ssh -L 8765:127.0.0.1:8765 <gpu-host>`).
+**Watching it.** `agent-mcts ui` shows the runs in the browser, live, and can start, stop and apply them (`--read-only` turns that off). When the model runs on another machine, start the viewer there with `--no-browser` and forward its port over SSH (`ssh -L 8765:127.0.0.1:8765 <gpu-host>`).
 
 ## Running in parallel
 
