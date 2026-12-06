@@ -1,0 +1,387 @@
+{
+  "source": "AtCoder Beginner Contest 477-487 (2026-09-26 to 2026-12-05)",
+  "after": "2026-09-22 (Claude Opus 5.5 release)",
+  "rule": "Tasks A-F of each contest. Left out: tasks that accept more than one answer, and tasks whose editorials do not give at least two solutions (from different editorials) that build with the standard library alone. A and B are easy, C and D medium, E and F hard, as LiveCodeBench rates AtCoder tasks. Six of each, drawn with random.Random(seed).sample from the sorted candidates.",
+  "seed": 2026,
+  "per_cell": 6,
+  "problems": [
+    {
+      "task": "lcb-abc477_b",
+      "question_id": "abc477_b",
+      "platform": "atcoder",
+      "difficulty": "easy",
+      "contest_date": "2026-09-26",
+      "title": "B - Standing Outliers",
+      "references": [
+        {
+          "editorial": "26405",
+          "block": 0,
+          "lang": "cpp"
+        },
+        {
+          "editorial": "27108",
+          "block": 0,
+          "lang": "cpp"
+        }
+      ],
+      "digest": "3968c3c61a826997"
+    },
+    {
+      "task": "lcb-abc478_b",
+      "question_id": "abc478_b",
+      "platform": "atcoder",
+      "difficulty": "easy",
+      "contest_date": "2026-10-03",
+      "title": "B - Topping",
+      "references": [
+        {
+          "editorial": "26499",
+          "block": 0,
+          "lang": "py"
+        },
+        {
+          "editorial": "27104",
+          "block": 0,
+          "lang": "py"
+        }
+      ],
+      "digest": "d69ae3829b350eed"
+    },
+    {
+      "task": "lcb-abc479_b",
+      "question_id": "abc479_b",
+      "platform": "atcoder",
+      "difficulty": "easy",
+      "contest_date": "2026-10-11",
+      "title": "B - Longest Rainy Streak",
+      "references": [
+        {
+          "editorial": "27130",
+          "block": 0,
+          "lang": "cpp"
+        },
+        {
+          "editorial": "27194",
+          "block": 0,
+          "lang": "cpp"
+        }
+      ],
+      "digest": "cb8d047e2a85b0cb"
+    },
+    {
+      "task": "lcb-abc483_a",
+      "question_id": "abc483_a",
+      "platform": "atcoder",
+      "difficulty": "easy",
+      "contest_date": "2026-11-07",
+      "title": "A - Double-Sided Printing",
+      "references": [
+        {
+          "editorial": "28054",
+          "block": 0,
+          "lang": "py"
+        },
+        {
+          "editorial": "29030",
+          "block": 0,
+          "lang": "py"
+        }
+      ],
+      "digest": "cd088fd50a0194c1"
+    },
+    {
+      "task": "lcb-abc484_a",
+      "question_id": "abc484_a",
+      "platform": "atcoder",
+      "difficulty": "easy",
+      "contest_date": "2026-11-14",
+      "title": "A - Chocolate Bar Count",
+      "references": [
+        {
+          "editorial": "28988",
+          "block": 0,
+          "lang": "cpp"
+        },
+        {
+          "editorial": "29003",
+          "block": 0,
+          "lang": "cpp"
+        }
+      ],
+      "digest": "f49f2cb6de23050d"
+    },
+    {
+      "task": "lcb-abc486_a",
+      "question_id": "abc486_a",
+      "platform": "atcoder",
+      "difficulty": "easy",
+      "contest_date": "2026-11-28",
+      "title": "A - Phonetic Alphabet",
+      "references": [
+        {
+          "editorial": "29647",
+          "block": 0,
+          "lang": "cpp"
+        },
+        {
+          "editorial": "29652",
+          "block": 0,
+          "lang": "cpp"
+        }
+      ],
+      "digest": "fdabda6674592f73"
+    },
+    {
+      "task": "lcb-abc479_c",
+      "question_id": "abc479_c",
+      "platform": "atcoder",
+      "difficulty": "medium",
+      "contest_date": "2026-10-11",
+      "title": "C - Bento Packing",
+      "references": [
+        {
+          "editorial": "27139",
+          "block": 0,
+          "lang": "cpp"
+        },
+        {
+          "editorial": "27239",
+          "block": 0,
+          "lang": "cpp"
+        }
+      ],
+      "digest": "10f9783225a44002"
+    },
+    {
+      "task": "lcb-abc483_c",
+      "question_id": "abc483_c",
+      "platform": "atcoder",
+      "difficulty": "medium",
+      "contest_date": "2026-11-07",
+      "title": "C - Second Choice Election",
+      "references": [
+        {
+          "editorial": "28636",
+          "block": 0,
+          "lang": "cpp"
+        },
+        {
+          "editorial": "29028",
+          "block": 0,
+          "lang": "cpp"
+        }
+      ],
+      "digest": "6739d0835f041630"
+    },
+    {
+      "task": "lcb-abc484_c",
+      "question_id": "abc484_c",
+      "platform": "atcoder",
+      "difficulty": "medium",
+      "contest_date": "2026-11-14",
+      "title": "C - Move One Card",
+      "references": [
+        {
+          "editorial": "28957",
+          "block": 0,
+          "lang": "cpp"
+        },
+        {
+          "editorial": "29001",
+          "block": 0,
+          "lang": "cpp"
+        }
+      ],
+      "digest": "48bf48d1ee97583a"
+    },
+    {
+      "task": "lcb-abc484_d",
+      "question_id": "abc484_d",
+      "platform": "atcoder",
+      "difficulty": "medium",
+      "contest_date": "2026-11-14",
+      "title": "D - Move One Card Left",
+      "references": [
+        {
+          "editorial": "28958",
+          "block": 0,
+          "lang": "cpp"
+        },
+        {
+          "editorial": "29002",
+          "block": 0,
+          "lang": "cpp"
+        }
+      ],
+      "digest": "417d1012e736c3ce"
+    },
+    {
+      "task": "lcb-abc485_c",
+      "question_id": "abc485_c",
+      "platform": "atcoder",
+      "difficulty": "medium",
+      "contest_date": "2026-11-21",
+      "title": "C - Different Neighbor",
+      "references": [
+        {
+          "editorial": "29062",
+          "block": 0,
+          "lang": "cpp"
+        },
+        {
+          "editorial": "29937",
+          "block": 0,
+          "lang": "cpp"
+        }
+      ],
+      "digest": "7d3efe59cd5f7f15"
+    },
+    {
+      "task": "lcb-abc486_c",
+      "question_id": "abc486_c",
+      "platform": "atcoder",
+      "difficulty": "medium",
+      "contest_date": "2026-11-28",
+      "title": "C - Skip Lighting",
+      "references": [
+        {
+          "editorial": "29656",
+          "block": 0,
+          "lang": "py"
+        },
+        {
+          "editorial": "29662",
+          "block": 0,
+          "lang": "py"
+        }
+      ],
+      "digest": "fe4922fa2d62b4e6"
+    },
+    {
+      "task": "lcb-abc479_e",
+      "question_id": "abc479_e",
+      "platform": "atcoder",
+      "difficulty": "hard",
+      "contest_date": "2026-10-11",
+      "title": "E - Cut and Add",
+      "references": [
+        {
+          "editorial": "27131",
+          "block": 0,
+          "lang": "cpp"
+        },
+        {
+          "editorial": "27195",
+          "block": 0,
+          "lang": "cpp"
+        }
+      ],
+      "digest": "95fc2eb51033fd2c"
+    },
+    {
+      "task": "lcb-abc480_e",
+      "question_id": "abc480_e",
+      "platform": "atcoder",
+      "difficulty": "hard",
+      "contest_date": "2026-10-17",
+      "title": "E - Product-Bounded Arithmetic Sequences",
+      "references": [
+        {
+          "editorial": "27231",
+          "block": 0,
+          "lang": "cpp"
+        },
+        {
+          "editorial": "27258",
+          "block": 0,
+          "lang": "cpp"
+        }
+      ],
+      "digest": "49d4dfac6df3d63f"
+    },
+    {
+      "task": "lcb-abc483_e",
+      "question_id": "abc483_e",
+      "platform": "atcoder",
+      "difficulty": "hard",
+      "contest_date": "2026-11-07",
+      "title": "E - Typo Pairs",
+      "references": [
+        {
+          "editorial": "28634",
+          "block": 0,
+          "lang": "cpp"
+        },
+        {
+          "editorial": "29026",
+          "block": 0,
+          "lang": "cpp"
+        }
+      ],
+      "digest": "e5b57208a56cccb8"
+    },
+    {
+      "task": "lcb-abc484_e",
+      "question_id": "abc484_e",
+      "platform": "atcoder",
+      "difficulty": "hard",
+      "contest_date": "2026-11-14",
+      "title": "E - Subsegment Sum Finder",
+      "references": [
+        {
+          "editorial": "28998",
+          "block": 0,
+          "lang": "cpp"
+        },
+        {
+          "editorial": "29007",
+          "block": 0,
+          "lang": "cpp"
+        }
+      ],
+      "digest": "0b5c53148cf8b785"
+    },
+    {
+      "task": "lcb-abc486_e",
+      "question_id": "abc486_e",
+      "platform": "atcoder",
+      "difficulty": "hard",
+      "contest_date": "2026-11-28",
+      "title": "E - Increasing Walk",
+      "references": [
+        {
+          "editorial": "29650",
+          "block": 1,
+          "lang": "cpp"
+        },
+        {
+          "editorial": "29655",
+          "block": 1,
+          "lang": "cpp"
+        }
+      ],
+      "digest": "3748fb11f90674d1"
+    },
+    {
+      "task": "lcb-abc486_f",
+      "question_id": "abc486_f",
+      "platform": "atcoder",
+      "difficulty": "hard",
+      "contest_date": "2026-11-28",
+      "title": "F - Increasing Diversity",
+      "references": [
+        {
+          "editorial": "29658",
+          "block": 0,
+          "lang": "py"
+        },
+        {
+          "editorial": "29664",
+          "block": 0,
+          "lang": "py"
+        }
+      ],
+      "digest": "44bda45295885d12"
+    }
+  ]
+}
