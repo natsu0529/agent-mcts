@@ -2,7 +2,7 @@
 
 **Get more out of the coding model on your own GPU.**
 
-A local 7B or 14B model rarely gets a task right on its first try. agent-mcts runs it on the same task several times, each attempt in its own git worktree, scores every attempt on your tests plus tests it writes from the task, revises the promising ones, and hands you the best. On `qwen2.5-coder:7b` (Ollama) that took the share of hidden tests passed from about 10% to 26-30%; on the 14B, from 35-39% to 49-51% ([results](#does-it-help)). Everything stays on your machine: no API key, no per-token bill, and your code never leaves it.
+A local 7B or 14B model rarely gets a task right on its first try. agent-mcts runs it on the same task several times, each attempt in its own git worktree, scores every attempt on your tests plus tests it writes from the task, revises the promising ones, and hands you the best. On `qwen2.5-coder:7b` (Ollama) that took the share of hidden tests passed from about 10% to 26-30%; on the 14B, from 35-39% to 49-51% ([results](#does-it-help)). On a 24 GB GPU, the 14B with the search scored above `qwen2.5-coder:32b` answering once, 49% to 40%, in 15.8 GB of VRAM to the 32B's 22.1 GB. Everything stays on your machine: no API key, no per-token bill, and your code never leaves it.
 
 ![agent-mcts ui showing a search on qwen2.5-coder:7b: the tree of attempts coloured by score, the reward of each attempt, and the diff of the chosen one](docs/images/ui-run.png)
 
@@ -51,7 +51,7 @@ agent-mcts ui                          # the page opens in your browser: New run
 
 Or from a terminal: `agent-mcts run "fix the date parser"`, then `agent-mcts apply`. A run started in a terminal shows up on the page too.
 
-The model sees the repository's text files in its prompt and replies with whole files, so this suits small repositories and libraries. A bigger model helps most: the 14B's first attempt scored higher than anything the 7B returned after five episodes of search. How the local-model adapter works and its limits: [docs/configuration.md](docs/configuration.md#local-models).
+The model sees the repository's text files in its prompt and replies with whole files, so this suits small repositories and libraries. A bigger model helps, up to a point: the 14B's first attempt scored higher than anything the 7B returned after five episodes of search, but on a 24 GB GPU the 14B with the search beat the 32B answering once ([results](#a-14b-with-the-search-against-a-32b)). How the local-model adapter works and its limits: [docs/configuration.md](docs/configuration.md#local-models).
 
 ## Start, watch and apply in your browser
 
@@ -87,9 +87,27 @@ A small local model rarely gets a task right on its first try, and another attem
 
 - **Picking among attempts by generated tests is what helps.** The tree search and best-of-N both beat a single run by 10 to 20 points, and both beat revising one attempt in a line.
 - **The tree and best-of-N are level.** Tree minus best-of-N was −3.7 points on the 7B (95% interval −9.4 to +2.1) and −2.0 on the 14B (−6.5 to +2.4), within noise. Neither model's revisions beat their parents more often than not, so a revision is worth about as much as a fresh attempt. The tree stays the default: it shows how each revision fared, and it is the shape that pays off on a model whose revisions do improve. Best-of-N (`strategy = "best-of-n"`) scores as well and can run all attempts at once. An adaptive rule that chooses between the two as it goes ([#58](https://github.com/natsu0529/agent-mcts/issues/58)) scored like the fixed tree on the 7B.
-- **A bigger model starts higher.** The 14B's first attempt (35-39%) beat what the 7B returned after five episodes (30%), so use the largest model your GPU holds, then search on top of it.
+- **A bigger model starts higher.** The 14B's first attempt (35-39%) beat what the 7B returned after five episodes (30%).
 
 Caveats: one model family, four small tasks, one GPU per size (a MacBook for the 7B, an RTX 4090 for the 14B).
+
+#### A 14B with the search against a 32B
+
+On one 24 GB GPU you can run `qwen2.5-coder:32b` once, or the 14B several times with the search. The same four tasks and 40 runs per setting, on an RTX 4090 ([tenth measurement](bench/README.md#tenth-measurement-a-14b-with-the-search-against-a-32b)):
+
+| | hidden tests passed | VRAM | time per run |
+|---|---:|---:|---:|
+| `qwen2.5-coder:14b`, first attempt | 38% | 15.8 GB (context 32k) | |
+| `qwen2.5-coder:14b`, tree search with generated tests | **49%** | 15.8 GB (context 32k) | 6.2 min |
+| `qwen2.5-coder:14b`, best-of-N with generated tests | **51%** | 15.8 GB (context 32k) | |
+| `qwen2.5-coder:32b`, one attempt | 40% | 22.1 GB (context 16k) | 0.3 min |
+
+- **Answering once, the two models scored the same:** 38% and 40%.
+- **With the search, the 14B scored 9 points above the 32B** (95% interval +2.3 to +15.8), and 11 points with best-of-N (+4.8 to +17.3). The 32B was ahead on one task of the four (ISO 8601 durations).
+- **It costs time.** A search run took 6.2 minutes on average, writing the tests included; the 32B answered in about 20 seconds.
+- **The 32B only just fits.** It loaded fully on the GPU only with a 16k context, flash attention and a q8_0 KV cache, which leaves no room for a second model or a longer prompt. No prompt in these runs was cut at 16k.
+
+On 18 recent AtCoder problems the comparison came out level: the 14B with the search and the 32B solved the same 12 of 36 runs, all of them easy problems, and neither solved a medium or hard one. Where the 14B's first attempt already matches the larger model, the search has nothing to add.
 
 ### With Claude Code
 
