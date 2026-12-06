@@ -17,7 +17,7 @@ from collections.abc import Callable
 from pathlib import Path
 from typing import Literal
 
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, Field, model_validator
 
 from agent_mcts.adapters.base import AdapterError, AdapterTimeout, AgentBackend
 from agent_mcts.core import journal, prompts
@@ -28,6 +28,12 @@ from agent_mcts.core.worktree import GitError, WorktreeManager
 
 
 class SearchConfig(BaseModel):
+    # "tree" is the UCT search below. "best-of-n" spends every episode on a new first
+    # attempt under the root and never revises: no attempt waits on another, so with
+    # `parallelism` they can all run at once. Under "best-of-n", `root_width` and
+    # `refine_width` are not used. On the local models measured the two scored within
+    # noise of each other (bench/README.md).
+    strategy: Literal["tree", "best-of-n"] = "tree"
     max_nodes: int = 12  # episode budget (the root baseline is not an episode)
     max_cost_usd: float = 10.0
     c_uct: float = 1.414  # sqrt(2), the classic UCT exploration constant
@@ -75,6 +81,19 @@ class SearchConfig(BaseModel):
     widen: Literal["fixed", "adaptive"] = "fixed"
     widen_rule: Literal["thompson", "ucb1"] = "thompson"
     widen_start: int = Field(default=2, ge=1)  # first attempts made before choosing
+
+    @model_validator(mode="after")
+    def _strategy_fits_widening(self) -> SearchConfig:
+        if self.strategy == "best-of-n" and self.widen == "adaptive":
+            raise ValueError(
+                'strategy = "best-of-n" makes every attempt a first attempt, so it cannot '
+                'be combined with widen = "adaptive"; pick one'
+            )
+        return self
+
+    @property
+    def best_of_n(self) -> bool:
+        return self.strategy == "best-of-n"
 
 
 class SearchEngine:
@@ -284,6 +303,9 @@ class SearchEngine:
     # -- selection -----------------------------------------------------------
 
     def _width(self, node: Node) -> int:
+        if self.config.best_of_n:
+            # Every episode is a first attempt; the episode budget is the only limit.
+            return self.config.max_nodes if node.parent_id is None else 0
         return self.config.root_width if node.parent_id is None else self.config.refine_width
 
     def _depth(self, node: Node) -> int:

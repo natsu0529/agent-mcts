@@ -42,7 +42,7 @@ generate_tests = true        # also score attempts on tests an agent writes from
 
 [search]
 max_nodes = 5                # attempts per run, as in the measurements
-# root_width = 5             # every attempt a fresh one (best-of-N): scored as well, and can all run at once with -j
+# strategy = "best-of-n"     # every attempt a fresh one: scored as well, and can all run at once with -j
 ```
 
 ```bash
@@ -79,7 +79,7 @@ A small local model rarely gets a task right on its first try, and another attem
 | one attempt revised four times in a line | 19% | 41% |
 
 - **Picking among attempts by generated tests is what helps.** The tree search and best-of-N both beat a single run by 10 to 20 points, and both beat revising one attempt in a line.
-- **The tree and best-of-N are level.** Tree minus best-of-N was −3.7 points on the 7B (95% interval −9.4 to +2.1) and −2.0 on the 14B (−6.5 to +2.4), within noise. Neither model's revisions beat their parents more often than not, so a revision is worth about as much as a fresh attempt. The tree stays the default: it shows how each revision fared, and it is the shape that pays off on a model whose revisions do improve. Best-of-N (`root_width = max_nodes`) scores as well and can run all attempts at once. An adaptive rule that chooses between the two as it goes ([#58](https://github.com/natsu0529/agent-mcts/issues/58)) scored like the fixed tree on the 7B.
+- **The tree and best-of-N are level.** Tree minus best-of-N was −3.7 points on the 7B (95% interval −9.4 to +2.1) and −2.0 on the 14B (−6.5 to +2.4), within noise. Neither model's revisions beat their parents more often than not, so a revision is worth about as much as a fresh attempt. The tree stays the default: it shows how each revision fared, and it is the shape that pays off on a model whose revisions do improve. Best-of-N (`strategy = "best-of-n"`) scores as well and can run all attempts at once. An adaptive rule that chooses between the two as it goes ([#58](https://github.com/natsu0529/agent-mcts/issues/58)) scored like the fixed tree on the 7B.
 - **A bigger model starts higher.** The 14B's first attempt (35-39%) beat what the 7B returned after five episodes (30%), so use the largest model your GPU holds, then search on top of it.
 
 Caveats: one model family, four small tasks, one GPU per size (a MacBook for the 7B, an RTX 4090 for the 14B).
@@ -220,7 +220,7 @@ Search hyperparameters are first-class: this is built by an MCTS researcher and 
 - [x] **v0.3** — LLM-as-judge value fn, final head-to-head selection, sibling ranking, `resume`, parallel expansion, selection policy knobs
 - [x] **v0.4** — generated-tests value fn (`--generate-tests`), hidden-test benchmark in `bench/`
 - [x] **v0.5** — local models: an OpenAI-compatible adapter for Ollama, llama.cpp and vLLM ([#50](https://github.com/natsu0529/agent-mcts/issues/50)) and a benchmark on a 7B and a 14B model; adaptive widening ([#58](https://github.com/natsu0529/agent-mcts/issues/58)); `agent-mcts ui`, a read-only page that follows the search live ([#59](https://github.com/natsu0529/agent-mcts/issues/59)). The answer to "does search beat best-of-N at the same budget?": on these models the two are level, and picking among attempts by generated tests is what helps ([On local models](#on-local-models))
-- [ ] **v0.6** — the whole loop in the browser: `agent-mcts ui` grows a form to start and stop runs, with the tree search or best-of-N as a choice ([#66](https://github.com/natsu0529/agent-mcts/issues/66)), and a button to apply the answer ([#59](https://github.com/natsu0529/agent-mcts/issues/59)); a token cap on local test writers ([#65](https://github.com/natsu0529/agent-mcts/issues/65)). Harder tasks ([#43](https://github.com/natsu0529/agent-mcts/issues/43)) and an adaptive stop rule ([#38](https://github.com/natsu0529/agent-mcts/issues/38)) to find where revisions pay
+- [ ] **v0.6** — the whole loop in the browser: `agent-mcts ui` grows a form to start and stop runs, with the tree search or best-of-N as a choice (`strategy`, [#66](https://github.com/natsu0529/agent-mcts/issues/66)), and a button to apply the answer ([#59](https://github.com/natsu0529/agent-mcts/issues/59)); a token cap on local test writers ([#65](https://github.com/natsu0529/agent-mcts/issues/65)). Harder tasks ([#43](https://github.com/natsu0529/agent-mcts/issues/43)) and an adaptive stop rule ([#38](https://github.com/natsu0529/agent-mcts/issues/38)) to find where revisions pay
 - [ ] **Later** — Kimi CLI ([#2](https://github.com/natsu0529/agent-mcts/issues/2)) and Gemini CLI ([#3](https://github.com/natsu0529/agent-mcts/issues/3)) adapters, in-agent activation (`/tree` inside Claude Code via MCP), benchmark mode (same task, N agents, compare trees)
 
 ## Contributing

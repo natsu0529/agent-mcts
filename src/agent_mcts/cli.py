@@ -155,6 +155,14 @@ def run(
         int | None,
         typer.Option("-j", "--parallel", min=1, help="Episodes to run at the same time."),
     ] = None,
+    strategy: Annotated[
+        str | None,
+        typer.Option(
+            "--strategy",
+            help="tree (search with revisions, the default) or best-of-n (every attempt "
+            "a fresh one; combine with -j to run them at once).",
+        ),
+    ] = None,
     judge: Annotated[
         bool | None,
         typer.Option(
@@ -192,6 +200,13 @@ def run(
         cfg.search.max_cost_usd = max_cost
     if parallel is not None:
         cfg.search.parallelism = parallel
+    if strategy is not None:
+        try:
+            cfg.search = SearchConfig.model_validate(
+                {**cfg.search.model_dump(exclude_unset=True), "strategy": strategy}
+            )
+        except ValidationError as exc:
+            _fail(f"--strategy: {exc.errors()[0]['msg']}")
 
     value_command = value or cfg.value.command or project.detect_value_command(repo)
     if value_command is None:
@@ -331,9 +346,24 @@ def _print_plan(
         f"Agent: [bold]{backends.agent_name}[/] · "
         f"Value: [bold]{cfg.value.command}{backends.judge_label}"
         f"{' + sibling ranking' if backends.judge and cfg.value.relative else ''}[/] · "
+        f"Strategy: [bold]{_strategy_label(cfg.search)}[/] · "
         f"Budget: {budget} · Timeout: {timeout_s:.0f}s/episode"
         + (f" · Parallel: {cfg.search.parallelism}" if cfg.search.parallelism > 1 else "")
     )
+    if cfg.search.best_of_n and cfg.search.parallelism == 1 and backends.agent_name == "openai":
+        console.print(
+            "[dim]tip: no best-of-N attempt waits on another; with a server that serves "
+            "requests in parallel (OLLAMA_NUM_PARALLEL, vLLM, llama.cpp -np), add "
+            f"-j {min(cfg.search.max_nodes, 4)} to run them at once.[/]"
+        )
+
+
+def _strategy_label(search: SearchConfig) -> str:
+    if search.best_of_n:
+        return "best-of-N"
+    if search.widen == "adaptive":
+        return "tree search (adaptive widening)"
+    return "tree search"
 
 
 def _reused_suites(cfg: project.ProjectConfig, repo: Path) -> Path | None:
