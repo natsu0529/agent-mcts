@@ -132,7 +132,8 @@ def hidden_score(task: str, source: Path) -> tuple[int, int | None]:
         shutil.copytree(
             TASKS / task / "hidden", hidden, ignore=shutil.ignore_patterns("__pycache__")
         )
-        (hidden / "conftest.py").write_text(_HIDDEN_CONFTEST)
+        if not (hidden / "conftest.py").exists():  # LiveCodeBench tasks bring their own
+            (hidden / "conftest.py").write_text(_HIDDEN_CONFTEST)
         report = Path(tmp) / "report.xml"
         try:
             subprocess.run(
@@ -166,12 +167,20 @@ def hidden_score(task: str, source: Path) -> tuple[int, int | None]:
         tests = int(suite.get("tests", 0))
         bad = sum(int(suite.get(k, 0)) for k in ("failures", "errors", "skipped"))
         cases = len(suite.findall("testcase"))
-        if cases < 5:  # import error: one synthetic "collection error" case
+        counted = TASKS / task / "hidden_total"
+        if counted.exists():
+            # Generated tasks know their total and never fail to collect.
+            if cases != int(counted.read_text()):
+                return 0, None
+        elif cases < 5:  # import error: one synthetic "collection error" case
             return 0, None
         return tests - bad, tests
 
 
 def hidden_total(task: str) -> int:
+    counted = TASKS / task / "hidden_total"
+    if counted.exists():  # a task with no reference solution (bench/lcb.py)
+        return int(counted.read_text())
     with tempfile.TemporaryDirectory() as tmp:
         src = Path(tmp) / "s"
         shutil.copytree(TASKS / task / "repo", src)
@@ -321,6 +330,12 @@ def resolve_local_model(model: str, base_url: str) -> dict[str, str | int | None
     version = call("/api/version") or {}
     info["server_version"] = f"ollama {version['version']}" if version.get("version") else None
     return info
+
+
+def set_tasks(path: Path) -> None:
+    """Read the tasks from `path` (tasks built by bench/lcb.py) instead of tasks/."""
+    global TASKS
+    TASKS = path.resolve()
 
 
 def set_results(path: Path) -> None:
@@ -480,6 +495,9 @@ def score_run(task: str, repo: Path) -> dict:
 
 
 def cmd_run(args: argparse.Namespace) -> None:
+    if args.tasks_dir:
+        set_tasks(Path(args.tasks_dir))
+    args.tasks = args.tasks or task_names()
     work_root = Path(args.work).resolve()
     work_root.mkdir(parents=True, exist_ok=True)
     cells = [(t, a, r) for r in range(1, args.reps + 1) for t in args.tasks for a in args.arms]
@@ -599,7 +617,11 @@ def main() -> None:
         "--results",
         help="results directory (default: results/, or results/local/<model>/ for --agent openai)",
     )
-    p.add_argument("--tasks", nargs="+", default=task_names())
+    p.add_argument("--tasks", nargs="+", help="default: every task in the tasks directory")
+    p.add_argument(
+        "--tasks-dir",
+        help="tasks built outside the checkout, e.g. by bench/lcb.py (default: tasks/)",
+    )
     p.add_argument(
         "--arms", nargs="+", default=[a for a in ARMS if a not in ("single", "adaptive")]
     )

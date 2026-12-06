@@ -103,6 +103,42 @@ python bench/run.py report --results bench/results/local/qwen2.5-coder-7b
 
 A model tag can be pulled again as different weights, and Ollama cuts prompts to its context length without an error, so each result records `model_id` (the tag plus the first 12 characters of its digest), `parameter_size`, `quantization`, `context_length` (the one the server loaded the model with) and `server_version`. A server other than Ollama leaves these empty. Keep `--jobs` at 1 on a laptop: Ollama queues the requests anyway, and episodes that wait in the queue run into the timeout.
 
+### LiveCodeBench: a frontier model against a local model with the search
+
+`bench/lcb.py` turns 36 problems from [LiveCodeBench](https://livecodebench.github.io/) release_v6 into tasks:
+
+- **Which problems:** contests from January to April 2025, six from each platform (AtCoder, LeetCode) and difficulty (easy, medium, hard), drawn with a fixed seed. They are listed in `lcb_selection.json`, with the dataset revision they come from.
+- **Not committed here:** the problems belong to their sites. `build` downloads the pinned revision and writes the tasks outside the checkout.
+- **What the agent sees:**
+  - the statement, as `README.md`;
+  - `solution.py`: the LeetCode starter class, or a program that reads stdin;
+  - the statement's examples, as `tests/`.
+- **What it is scored on:** every public and private test case, 1 to 42 per problem. Each case has a time limit (6 s for a LeetCode call, 10 s for an AtCoder run).
+- **Solved** means passing all of them, as LiveCodeBench counts it.
+
+The comparison has three settings:
+
+- a frontier model's single attempt: `single` with `--agent claude`, one Claude Code episode;
+- a local model's single attempt: the first attempt (`n1`) of each `generated` run;
+- the same local model with the tree search: the answer of each `generated` run.
+
+```bash
+python bench/lcb.py build --out /tmp/lcb-tasks          # downloads ~130 MB once
+python bench/lcb.py check --out /tmp/lcb-tasks          # every stub fails its examples
+# the frontier model, one attempt per problem
+python bench/run.py run --tasks-dir /tmp/lcb-tasks --work /tmp/lcb-opus \
+  --agent claude --model claude-opus-5-5 --arms single --reps 2 --jobs 3 \
+  --results bench/results/lcb/claude-opus-5-5
+# the local model with the search (its first attempts give the single-attempt row)
+OLLAMA_CONTEXT_LENGTH=32768 ollama serve
+python bench/run.py run --tasks-dir /tmp/lcb-tasks --work /tmp/lcb-14b \
+  --agent openai --model qwen2.5-coder:14b --arms generated --nodes 5 --reps 2 --jobs 1 \
+  --results bench/results/lcb/qwen2.5-coder-14b
+python bench/lcb.py report bench/results/lcb/*
+```
+
+Caveat: the problems are from early 2025. That is after `qwen2.5-coder` was released (September 2024), but before the training cutoff of current Claude models, which may have seen them and their solutions. A Claude Code episode can also run the examples itself before it answers. Both favour the frontier model.
+
 ## Results so far
 
 `results/` holds one JSON file per run and `REPORT.md`, the output of `report` for each
