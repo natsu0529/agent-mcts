@@ -1,0 +1,17 @@
+{
+  "suites": [
+    {
+      "path": "tests/test_agent_mcts_generated_1.py",
+      "content": "import json\nfrom pathlib import Path\n\nimport pytest\n\nfrom _lcb_runner import run\n\nHERE = Path(__file__).resolve().parent\nMETA = json.loads((HERE / \"meta.json\").read_text())\nCASES = json.loads((HERE / \"examples.json\").read_text())\n\n\n@pytest.mark.parametrize(\"case\", CASES, ids=[f\"case{i}\" for i in range(len(CASES))])\ndef test_examples(case):\n    run(META, case)\n"
+    },
+    {
+      "path": "tests/test_agent_mcts_generated_2.py",
+      "content": "import pytest\n\nfrom solution import main\n\ndef test_example_1(capsys):\n    input_data = \"\"\"2\n6 9\n1 2 10\n1 3 10\n2 3 20\n2 4 40\n2 5 30\n3 5 40\n3 6 50\n4 5 50\n5 6 50\n4 6\n1 3 1\n3 4 1\n2 3 1\n1 2 1\n2 4 1\n1 4 1\"\"\"\n    expected_output = \"150\\n1\\n\"\n\n    sys.stdin = open(\"temp.txt\", \"w\")\n    sys.stdin.write(input_data)\n    sys.stdin.close()\n    sys.stdin = open(\"temp.txt\", \"r\")\n\n    main()\n    sys.stdin.close()\n    captured = capsys.readouterr()\n\n    assert captured.out == expected_output\n"
+    },
+    {
+      "path": "tests/test_agent_mcts_generated_3.py",
+      "content": "import json\nfrom pathlib import Path\n\nimport pytest\n\nfrom _lcb_runner import run\n\nHERE = Path(__file__).resolve().parent\nMETA = json.loads((HERE / \"meta.json\").read_text())\nCASES = json.loads((HERE / \"examples.json\").read_text())\n\n@pytest.mark.parametrize(\"case\", CASES, ids=[f\"case{i}\" for i in range(len(CASES))])\ndef test_examples(case):\n    run(META, case)\n"
+    }
+  ],
+  "errors": []
+}

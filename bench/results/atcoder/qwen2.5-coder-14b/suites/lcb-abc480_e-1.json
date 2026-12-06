@@ -1,0 +1,17 @@
+{
+  "suites": [
+    {
+      "path": "tests/test_agent_mcts_generated_1.py",
+      "content": "import io\nimport sys\nfrom contextlib import contextmanager\n\nimport pytest\n\nfrom solution import main\n\n@contextmanager\ndef redirect_stdout(new_target):\n    old_target = sys.stdout\n    sys.stdout = new_target\n    try:\n        yield\n    finally:\n        sys.stdout = old_target\n\ndef run_solution_with_input(input_data):\n    captured_output = io.StringIO()\n    with redirect_stdout(captured_output):\n        with io.StringIO(input_data) as stdin:\n            sys.stdin = stdin\n            main()\n            sys.stdin = sys.__stdin__\n    return captured_output.getvalue().strip()\n\ndef test_example_1():\n    input_data = \"120\\n\"\n    expected_output = \"18\"\n    assert run_solution_with_input(input_data) == expected_output\n\ndef test_example_2():\n    input_data = \"1000000000000000000\\n\"\n    expected_output = \"1051148114007\"\n    assert run_solution_with_input(input_data) == expected_output\n\n# Add more test cases as needed\n"
+    },
+    {
+      "path": "tests/test_agent_mcts_generated_2.py",
+      "content": "import io\nimport sys\nfrom typing import Any, List\n\nimport pytest\n\nfrom solution import main\n\n\ndef run_solution(input_data: str) -> str:\n    \"\"\"Helper function to run the solution with the given input.\"\"\"\n    sys.stdin = io.StringIO(input_data)\n    sys.stdout = io.StringIO()\n    try:\n        main()\n        return sys.stdout.getvalue().strip()\n    finally:\n        sys.stdin = sys.__stdin__\n        sys.stdout = sys.__stdout__\n\n\n@pytest.mark.parametrize(\n    \"input_data, expected_output\",\n    [\n        (\"120\", \"18\"),\n        (\"1000000000000000000\", \"1051148114007\"),\n        # Add more test cases here if needed\n    ],\n)\ndef test_solution(input_data: str, expected_output: str) -> None:\n    \"\"\"Test the solution against various inputs.\"\"\"\n    output = run_solution(input_data)\n    assert output == expected_output, f\"Expected {expected_output}, but got {output}\"\n"
+    },
+    {
+      "path": "tests/test_agent_mcts_generated_3.py",
+      "content": "import io\nimport sys\nfrom typing import List\n\nimport pytest\n\nfrom solution import main\n\n\ndef run_solution(input_data: str) -> str:\n    # Redirect stdin and stdout to capture input and output\n    stdin = sys.stdin\n    stdout = sys.stdout\n\n    sys.stdin = io.StringIO(input_data)\n    sys.stdout = io.StringIO()\n\n    try:\n        main()\n    finally:\n        # Restore original stdin and stdout\n        sys.stdin = stdin\n        sys.stdout = stdout\n\n    return sys.stdout.getvalue()\n\n\n@pytest.mark.parametrize(\n    \"input_data, expected_output\",\n    [\n        (\"120\\n\", \"18\\n\"),\n        (\"1000000000000000000\\n\", \"1051148114007\\n\"),\n        # Add more test cases here as needed\n    ],\n)\ndef test_solution(input_data: str, expected_output: str) -> None:\n    output = run_solution(input_data)\n    assert output == expected_output\n"
+    }
+  ],
+  "errors": []
+}

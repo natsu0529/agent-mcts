@@ -1,0 +1,17 @@
+{
+  "suites": [
+    {
+      "path": "tests/test_agent_mcts_generated_1.py",
+      "content": "import io\nimport sys\nfrom pathlib import Path\n\nimport pytest\n\nfrom solution import main\n\nHERE = Path(__file__).resolve().parent\n\n\n@pytest.mark.parametrize(\n    \"input_data, expected_output\",\n    [\n        (\"120\\n\", \"18\\n\"),\n        (\"1000000000000000000\\n\", \"1051148114007\\n\"),\n        # Add more test cases here\n    ],\n    ids=[\"example_1\", \"example_2\"],\n)\ndef test_main(input_data, expected_output):\n    # Redirect stdin and stdout\n    sys.stdin = io.StringIO(input_data)\n    stdout = io.StringIO()\n    sys.stdout = stdout\n\n    # Call the main function\n    main()\n\n    # Reset stdin and stdout\n    sys.stdin = sys.__stdin__\n    sys.stdout = sys.__stdout__\n\n    # Assert the output\n    assert stdout.getvalue() == expected_output\n"
+    },
+    {
+      "path": "tests/test_agent_mcts_generated_2.py",
+      "content": "import sys\nfrom io import StringIO\nimport pytest\n\ndef run_solution(input_data):\n    sys.stdin = StringIO(input_data)\n    sys.stdout = StringIO()\n    import solution\n    solution.main()\n    return sys.stdout.getvalue().strip()\n\n@pytest.mark.parametrize(\"input_data, expected_output\", [\n    (\"120\", \"18\"),\n    (\"1000000000000000000\", \"1051148114007\"),\n    # Add more test cases here\n])\ndef test_solution(input_data, expected_output):\n    assert run_solution(input_data) == expected_output\n"
+    },
+    {
+      "path": "tests/test_agent_mcts_generated_3.py",
+      "content": "import io\nimport sys\nfrom typing import List\n\nimport pytest\n\nfrom solution import main\n\n# Helper function to run the main function with a given input\ndef run_solution(input_data: str) -> str:\n    # Redirect stdin and stdout\n    old_stdin = sys.stdin\n    old_stdout = sys.stdout\n    sys.stdin = io.StringIO(input_data)\n    sys.stdout = io.StringIO()\n\n    try:\n        main()\n        output = sys.stdout.getvalue().strip()\n    finally:\n        # Restore stdin and stdout\n        sys.stdin = old_stdin\n        sys.stdout = old_stdout\n\n    return output\n\n# Test cases\n@pytest.mark.parametrize(\n    \"input_data, expected_output\",\n    [\n        (\"120\\n\", \"18\"),\n        (\"1000000000000000000\\n\", \"1051148114007\"),\n        # Add more test cases here\n    ],\n)\ndef test_solution(input_data: str, expected_output: str) -> None:\n    assert run_solution(input_data) == expected_output\n\n# Add more test cases for edge cases, large inputs, etc.\n"
+    }
+  ],
+  "errors": []
+}

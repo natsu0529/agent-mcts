@@ -1,0 +1,17 @@
+{
+  "suites": [
+    {
+      "path": "tests/test_agent_mcts_generated_1.py",
+      "content": "import sys\nfrom io import StringIO\nfrom solution import main\n\ndef test_solution():\n    test_cases = [\n        (3, \"2\\n\"),\n        (6, \"3\\n\"),\n        (59, \"30\\n\"),\n        (1, \"1\\n\"),\n        (100, \"50\\n\"),\n    ]\n\n    for i, (input_value, expected_output) in enumerate(test_cases):\n        sys.stdin = StringIO(str(input_value))\n        sys.stdout = StringIO()\n        main()\n        assert sys.stdout.getvalue() == expected_output, f\"Test case {i+1} failed\"\n"
+    },
+    {
+      "path": "tests/test_agent_mcts_generated_2.py",
+      "content": "import json\nfrom pathlib import Path\n\nimport pytest\n\nfrom _lcb_runner import run\n\nHERE = Path(__file__).resolve().parent\nMETA = json.loads((HERE / \"meta.json\").read_text())\nCASES = [\n    {\"input\": \"1\\n\", \"output\": \"1\\n\", \"testtype\": \"stdin\"},\n    {\"input\": \"2\\n\", \"output\": \"1\\n\", \"testtype\": \"stdin\"},\n    {\"input\": \"4\\n\", \"output\": \"2\\n\", \"testtype\": \"stdin\"},\n    {\"input\": \"7\\n\", \"output\": \"4\\n\", \"testtype\": \"stdin\"},\n    {\"input\": \"100\\n\", \"output\": \"50\\n\", \"testtype\": \"stdin\"},\n]\n\n@pytest.mark.parametrize(\"case\", CASES, ids=[f\"case{i}\" for i in range(len(CASES))])\ndef test_examples(case):\n    run(META, case)\n"
+    },
+    {
+      "path": "tests/test_agent_mcts_generated_3.py",
+      "content": "import io\nimport sys\nfrom typing import List\nimport pytest\n\nfrom solution import main\n\ndef run_solution(input_data: str) -> str:\n    # Redirect stdin and stdout to capture input and output\n    sys.stdin = io.StringIO(input_data)\n    sys.stdout = io.StringIO()\n    \n    # Call the main function of the solution\n    main()\n    \n    # Capture the output\n    output = sys.stdout.getvalue()\n    \n    # Restore stdin and stdout\n    sys.stdin = sys.__stdin__\n    sys.stdout = sys.__stdout__\n    \n    return output.strip()\n\n# Test cases based on the problem statement\n@pytest.mark.parametrize(\"input_data, expected_output\", [\n    (\"3\\n\", \"2\"),\n    (\"6\\n\", \"3\"),\n    (\"59\\n\", \"30\"),\n    (\"1\\n\", \"1\"),  # Edge case: minimum number of pages\n    (\"100\\n\", \"50\"),  # Edge case: maximum number of pages\n    (\"7\\n\", \"4\"),  # Odd number of pages\n    (\"8\\n\", \"4\"),  # Even number of pages\n])\ndef test_solution(input_data: str, expected_output: str) -> None:\n    assert run_solution(input_data) == expected_output\n"
+    }
+  ],
+  "errors": []
+}

@@ -1,0 +1,15 @@
+{
+  "suites": [
+    {
+      "path": "tests/test_agent_mcts_generated_1.py",
+      "content": "import pytest\nfrom pathlib import Path\n\ndef run_solution(input_data: str) -> str:\n    process = subprocess.Popen(\n        ['python', 'solution.py'],\n        stdin=subprocess.PIPE,\n        stdout=subprocess.PIPE,\n        stderr=subprocess.PIPE,\n        text=True\n    )\n    stdout, stderr = process.communicate(input=input_data)\n    if process.returncode != 0:\n        raise Exception(f\"Solution failed with stderr: {stderr}\")\n    return stdout\n\ndef test_example_1():\n    input_data = \"\"\"5 6\n1 3\n1 3\n2 1\n2 1\n3 4\n4 2\n\"\"\"\n    expected_output = \"\"\"3\n1\n1\n2\n1\n\"\"\"\n    assert run_solution(input_data) == expected_output\n\ndef test_example_2():\n    input_data = \"\"\"4 5\n1 2\n2 3\n3 4\n4 1\n1 3\n\"\"\"\n    expected_output = \"\"\"2\n3\n4\n1\n\"\"\"\n    assert run_solution(input_data) == expected_output\n\ndef test_example_3():\n    input_data = \"\"\"3 3\n1 2\n2 3\n3 1\n\"\"\"\n    expected_output = \"\"\"1\n2\n3\n\"\"\"\n    assert run_solution(input_data) == expected_output\n\ndef test_large_input():\n    N = 200000\n    M = 200000\n    input_data = f\"{N} {M}\\n\"\n    for i in range(1, M + 1):\n        input_data += f\"{i % N + 1} {(i % N + 2) % N + 1}\\n\"\n    \n    # Expected output is complex to calculate manually, so we skip it here.\n    # However, in a real scenario, you would precompute the expected result\n    # or use a trusted reference solution to generate it.\n    \n    # For demonstration, let's assume we have a precomputed expected output\n    # expected_output = ...\n    \n    # assert run_solution(input_data) == expected_output\n"
+    },
+    {
+      "path": "tests/test_agent_mcts_generated_3.py",
+      "content": "import pytest\n\ndef test_solution_with_single_candidate_withdrawn():\n    input_data = \"5 6\\n1 3\\n1 3\\n2 1\\n2 1\\n3 4\\n4 2\\n\"\n    expected_output = \"3\\n1\\n1\\n2\\n1\\n\"\n    result = run_solution(input_data)\n    assert result == expected_output\n\ndef test_solution_with_all_candidates_withdrawn():\n    input_data = \"3 3\\n1 2\\n2 3\\n3 1\\n\"\n    expected_output = \"1\\n2\\n3\\n\"\n    result = run_solution(input_data)\n    assert result == expected_output\n\ndef test_solution_with_no_second_choice_votes():\n    input_data = \"4 4\\n1 2\\n1 3\\n1 4\\n2 3\\n\"\n    expected_output = \"1\\n4\\n4\\n4\\n\"\n    result = run_solution(input_data)\n    assert result == expected_output\n\ndef test_solution_with_tie_in_votes():\n    input_data = \"4 6\\n1 2\\n1 3\\n1 4\\n2 3\\n2 4\\n3 4\\n\"\n    expected_output = \"1\\n2\\n3\\n4\\n\"\n    result = run_solution(input_data)\n    assert result == expected_output\n\ndef run_solution(input_data):\n    import subprocess\n    process = subprocess.Popen(['python', 'solution.py'], stdin=subprocess.PIPE, stdout=subprocess.PIPE, text=True)\n    stdout, stderr = process.communicate(input=input_data)\n    return stdout\n"
+    }
+  ],
+  "errors": [
+    "test writer error: The reply was cut off at the token limit (max_tokens=8192); the reply was not used."
+  ]
+}

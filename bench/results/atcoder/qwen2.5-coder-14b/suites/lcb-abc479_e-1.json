@@ -1,0 +1,17 @@
+{
+  "suites": [
+    {
+      "path": "tests/test_agent_mcts_generated_1.py",
+      "content": "import json\nfrom pathlib import Path\n\nimport pytest\n\nfrom _lcb_runner import run\n\nHERE = Path(__file__).resolve().parent\nMETA = json.loads((HERE / \"meta.json\").read_text())\nCASES = json.loads((HERE / \"examples.json\").read_text())\n\n@pytest.mark.parametrize(\"case\", CASES, ids=[f\"case{i}\" for i in range(len(CASES))])\ndef test_examples(case):\n    run(META, case)\n"
+    },
+    {
+      "path": "tests/test_agent_mcts_generated_2.py",
+      "content": "import pytest\nfrom io import StringIO\nimport sys\n\nfrom solution import main\n\ndef test_example_1():\n    input_data = \"5\\n2 4\\n1 5\\n1 4\\n1 3\\n\"\n    expected_output = \"10 6 6 7 8\\n\"\n    \n    sys.stdin = StringIO(input_data)\n    sys.stdout = StringIO()\n    main()\n    output = sys.stdout.getvalue()\n    \n    assert output == expected_output\n\ndef test_example_2():\n    input_data = \"3\\n1 2\\n2 3\\n\"\n    expected_output = \"2 3 1\\n\"\n    \n    sys.stdin = StringIO(input_data)\n    sys.stdout = StringIO()\n    main()\n    output = sys.stdout.getvalue()\n    \n    assert output == expected_output\n\ndef test_example_3():\n    input_data = \"9\\n4 6\\n2 3\\n1 5\\n7 8\\n2 9\\n5 6\\n2 6\\n7 9\\n\"\n    expected_output = \"20 36 34 28 23 29 23 19 31\\n\"\n    \n    sys.stdin = StringIO(input_data)\n    sys.stdout = StringIO()\n    main()\n    output = sys.stdout.getvalue()\n    \n    assert output == expected_output\n\ndef test_single_vertex():\n    input_data = \"1\\n\"\n    expected_output = \"0\\n\"\n    \n    sys.stdin = StringIO(input_data)\n    sys.stdout = StringIO()\n    main()\n    output = sys.stdout.getvalue()\n    \n    assert output == expected_output\n\ndef test_two_vertices():\n    input_data = \"2\\n1 2\\n\"\n    expected_output = \"1 1\\n\"\n    \n    sys.stdin = StringIO(input_data)\n    sys.stdout = StringIO()\n    main()\n    output = sys.stdout.getvalue()\n    \n    assert output == expected_output\n\ndef test_large_input():\n    N = 2 * 10**5 - 1\n    input_data = f\"{N}\\n\"\n    for i in range(1, N):\n        input_data += f\"{i} {i+1}\\n\"\n    \n    expected_output = \" \".join([str(i) for i in range(N, 0, -1)]) + \"\\n\"\n    \n    sys.stdin = StringIO(input_data)\n    sys.stdout = StringIO()\n    main()\n    output = sys.stdout.getvalue()\n    \n    assert output == expected_output\n"
+    },
+    {
+      "path": "tests/test_agent_mcts_generated_3.py",
+      "content": "import pytest\n\n# Test cases for the problem described in README.md\nTEST_CASES = [\n    {\n        \"input\": \"5\\n2 4\\n1 5\\n1 4\\n1 3\\n\",\n        \"expected_output\": \"10 6 6 7 8\\n\"\n    },\n    {\n        \"input\": \"3\\n1 2\\n2 3\\n\",\n        \"expected_output\": \"2 3 1\\n\"\n    },\n    {\n        \"input\": \"9\\n4 6\\n2 3\\n1 5\\n7 8\\n2 9\\n5 6\\n2 6\\n7 9\\n\",\n        \"expected_output\": \"20 36 34 28 23 29 23 19 31\\n\"\n    }\n]\n\n@pytest.mark.parametrize(\"test_case\", TEST_CASES)\ndef test_solution(test_case, capsys):\n    # Redirect stdin to the input of the test case\n    import sys\n    sys.stdin = open(test_case[\"input\"])\n    \n    # Import the solution module\n    import solution\n    \n    # Execute the main function\n    solution.main()\n    \n    # Capture the output\n    captured = capsys.readouterr()\n    \n    # Assert the captured output matches the expected output\n    assert captured.out == test_case[\"expected_output\"]\n"
+    }
+  ],
+  "errors": []
+}
