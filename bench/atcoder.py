@@ -1,8 +1,9 @@
-"""AtCoder problems published after Claude Opus 5.5 (released 2026-09-22) as bench tasks.
+"""Recent AtCoder problems as bench tasks: a small local model with the search against a
+larger one, on problems no model compared here can have seen in training.
 
-LiveCodeBench release_v6 (`lcb.py`) stops in April 2025, before the training cutoff of
-the frontier model it is compared with, so that model may have seen its problems. These
-come from AtCoder Beginner Contests 477-487 (2026-09-26 to 2026-12-05), after its release.
+LiveCodeBench release_v6 (`lcb.py`) stops in April 2025, so newer models may have seen
+its problems. These come from AtCoder Beginner Contests 477-487 (2026-09-26 to
+2026-12-05).
 
 The statements and the examples come from AtCoder; the hidden tests are made here, not
 taken from AtCoder's judge: a generator per problem

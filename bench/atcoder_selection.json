@@ -1,6 +1,5 @@
 {
   "source": "AtCoder Beginner Contest 477-487 (2026-09-26 to 2026-12-05)",
-  "after": "2026-09-22 (Claude Opus 5.5 release)",
   "rule": "Tasks A-F of each contest. Left out: tasks that accept more than one answer, and tasks whose editorials do not give at least two solutions (from different editorials) that build with the standard library alone. A and B are easy, C and D medium, E and F hard, as LiveCodeBench rates AtCoder tasks. Six of each, drawn with random.Random(seed).sample from the sorted candidates.",
   "seed": 2026,
   "per_cell": 6,

@@ -1,5 +1,4 @@
-"""LiveCodeBench problems as bench tasks: a stronger model's single attempt against a
-local model with and without the search.
+"""LiveCodeBench problems as bench tasks, scored on their hidden test cases.
 
 The problems come from LiveCodeBench release_v6 (`test6.jsonl`, contests from January to
 April 2025, from AtCoder and LeetCode), pinned to one revision of the dataset. They are
