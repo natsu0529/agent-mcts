@@ -108,6 +108,10 @@ The whole repository goes into every prompt, so this suits small repositories. M
 
 For a server on another machine, set `base_url`; for one that wants a key, put the key in an environment variable and name it in `api_key_env`.
 
+**Which strategy.** On `qwen2.5-coder` 7B and 14B, five first attempts picked by generated tests (best-of-N: `root_width = max_nodes`, with `generate_tests = true`) did as well as the tree search and better than revising one attempt, because neither model's revisions beat their parents more often than not ([bench](../bench/README.md#ninth-measurement-a-14b-local-model)). Start there; try the default tree (`root_width = 3`) on a model you have seen revise well.
+
+**Watching it.** `agent-mcts ui` shows the runs in the browser, live. When the model runs on another machine, start the viewer there with `--no-browser` and forward its port over SSH (`ssh -L 8765:127.0.0.1:8765 <gpu-host>`).
+
 ## Running in parallel
 
 An episode takes minutes, and a sequential search runs them one after another. `-j 3` (or `parallelism = 3`) keeps up to three episodes in flight, each in its own worktree.
