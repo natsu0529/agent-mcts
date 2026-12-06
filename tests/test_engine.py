@@ -535,3 +535,25 @@ def test_agent_reported_error_fails_node(repo: Path) -> None:
     assert child.status is NodeStatus.FAILED
     assert child.branch is not None  # error results can still contain useful partial edits
     assert root.q < 0.5  # the failure backed up as 0
+
+
+def test_best_of_n_spends_every_episode_on_a_first_attempt(repo: Path) -> None:
+    # root_width/refine_width would make a tree; best-of-n ignores them.
+    config = SearchConfig(strategy="best-of-n", max_nodes=5, root_width=2, refine_width=2)
+    tree, backend, _ = run_search(repo, [0.1, 0.5, 0.9, 0.2, 0.3, 0.4], config)
+
+    root = tree.root
+    assert root is not None
+    children = tree.children(root.id)
+    assert len(children) == 5
+    assert len(tree.nodes) == 6  # the root and five first attempts, no revisions
+    assert all(call["resume"] is None for call in backend.calls)
+
+
+def test_best_of_n_cannot_be_combined_with_adaptive_widening() -> None:
+    with pytest.raises(ValueError, match="best-of-n"):
+        SearchConfig(strategy="best-of-n", widen="adaptive")
+
+
+def test_the_default_strategy_is_the_tree() -> None:
+    assert SearchConfig().strategy == "tree"

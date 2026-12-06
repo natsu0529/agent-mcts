@@ -12,6 +12,7 @@ from typer.testing import CliRunner
 
 from agent_mcts import __version__, cli, project
 from agent_mcts.adapters.base import EpisodeResult, TokenUsage
+from agent_mcts.core import journal
 
 runner = CliRunner()
 
@@ -696,3 +697,27 @@ def test_the_openai_test_writer_is_capped(
     writer = next(k for k in FakeOpenAIAdapter.kwargs if k["edits"] is False)
     assert writer["max_tokens"] == expected
     assert searcher["max_tokens"] == (2048 if openai_cap else None)
+
+
+def test_run_with_best_of_n_records_and_prints_the_strategy(project_repo: Path) -> None:
+    output = " ".join(do_run(["-n", "3", "--strategy", "best-of-n"]).split())
+
+    assert "Strategy: best-of-N" in output
+    run_dir = next((project_repo / ".agent-mcts" / "runs").iterdir())
+    tree = journal.load(run_dir / "tree.jsonl")
+    assert tree.meta.config["search"]["strategy"] == "best-of-n"
+    root = tree.root
+    assert root is not None
+    assert all(n.parent_id == root.id for n in tree.nodes.values() if n.id != root.id)
+
+
+def test_run_says_tree_search_by_default(project_repo: Path) -> None:
+    assert "Strategy: tree search" in " ".join(do_run(["-n", "1"]).split())
+
+
+def test_run_rejects_an_unknown_strategy(project_repo: Path) -> None:
+    result = runner.invoke(
+        cli.app, ["run", "fix the widget", "-y", "--value", VALUE_CMD, "--strategy", "beam"]
+    )
+    assert result.exit_code != 0
+    assert "--strategy" in result.output

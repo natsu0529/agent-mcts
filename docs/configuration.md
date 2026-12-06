@@ -33,11 +33,12 @@ w_judge = 0.5
 # generate_reuse = ".agent-mcts/runs/<run>/generated/suites.json"  # score on an earlier run's tests
 
 [search]
+strategy = "tree"                 # or "best-of-n": every episode a fresh first attempt, no revisions
 max_nodes = 20                    # episode budget
 max_cost_usd = 10.0               # ceiling on costs reported by completed episodes (Claude)
 c_uct = 1.414                     # UCT exploration constant — yes, it's exposed
-root_width = 3                    # diverse first attempts under the root
-refine_width = 2                  # revision children per node
+root_width = 3                    # diverse first attempts under the root (tree only)
+refine_width = 2                  # revision children per node (tree only)
 max_depth = 3
 backup = "mean"                   # "mean" (classic UCT), "max" (best in subtree) or "mix"
 selection = "descend"             # or "global": best expandable node anywhere in the tree
@@ -111,7 +112,7 @@ The whole repository goes into every prompt, so this suits small repositories. M
 
 For a server on another machine, set `base_url`; for one that wants a key, put the key in an environment variable and name it in `api_key_env`.
 
-**Which strategy.** Turn on `generate_tests`: on `qwen2.5-coder` 7B and 14B, picking among attempts by generated tests is what raised the score. How the attempts are spent mattered less. The default tree search and best-of-N (`root_width = max_nodes`, every attempt a fresh one) scored within noise of each other, and both beat revising one attempt in a line ([bench](../bench/README.md#ninth-measurement-a-14b-local-model)). The tree shows how each revision fared; best-of-N can run every attempt at once with `-j`, if the server serves requests in parallel (`OLLAMA_NUM_PARALLEL`, llama.cpp `-np`, vLLM).
+**Which strategy.** Turn on `generate_tests`: on `qwen2.5-coder` 7B and 14B, picking among attempts by generated tests is what raised the score. How the attempts are spent mattered less. The default tree search and best-of-N (`strategy = "best-of-n"` or `--strategy best-of-n`, every attempt a fresh one) scored within noise of each other, and both beat revising one attempt in a line ([bench](../bench/README.md#ninth-measurement-a-14b-local-model)). The tree shows how each revision fared; best-of-N can run every attempt at once with `-j`, if the server serves requests in parallel (`OLLAMA_NUM_PARALLEL`, llama.cpp `-np`, vLLM).
 
 **Watching it.** `agent-mcts ui` shows the runs in the browser, live. When the model runs on another machine, start the viewer there with `--no-browser` and forward its port over SSH (`ssh -L 8765:127.0.0.1:8765 <gpu-host>`).
 

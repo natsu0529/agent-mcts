@@ -253,8 +253,10 @@ function runFacts(run) {
   const search = config.search || {};
   const value = config.value || {};
   const facts = [el("span", { class: "mono" }, run.meta.run_id), run.meta.agent + (config.model ? ` · ${config.model}` : "")];
-  if (search.root_width && search.max_nodes) {
-    facts.push(search.root_width >= search.max_nodes ? "best-of-N (first attempts only)" : `tree search, up to ${search.root_width} first attempts`);
+  if (search.strategy === "best-of-n" || (search.root_width && search.max_nodes && search.root_width >= search.max_nodes)) {
+    facts.push("best-of-N (first attempts only)");
+  } else if (search.root_width && search.max_nodes) {
+    facts.push(`tree search, up to ${search.root_width} first attempts`);
   }
   if (search.widen && search.widen !== "fixed") facts.push(`widening: ${search.widen}`);
   facts.push(value.generate_tests ? "scored by tests + generated tests" : value.judge ? "scored by tests + LLM judge" : "scored by tests");
