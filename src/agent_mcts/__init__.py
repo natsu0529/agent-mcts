@@ -1,3 +1,3 @@
 """agent-mcts — turn any coding agent into a tree-searching agent."""
 
-__version__ = "0.5.0"
+__version__ = "0.6.0"
