@@ -276,6 +276,10 @@ def readme(row: dict, meta: dict) -> str:
             "and prints the answer to standard output, in the formats the statement gives. "
             "It is run as `python solution.py`."
         )
+    how += (
+        " Use only the Python standard library: third-party packages such as numpy are "
+        "not installed where it is judged."
+    )
     statement = row["question_content"].strip()
     return f"# {row['question_title']}\n\n{statement}\n\n## What to write\n\n{how}\n"
 
