@@ -187,6 +187,14 @@ def test_parse_suite_ignores_text_after_the_block() -> None:
     [
         ("python -m pytest -q tests", "python -m pytest -q -p no:cacheprovider {file}"),
         ("uv run pytest", "uv run pytest -q -p no:cacheprovider {file}"),
+        (
+            "uv run --with pytest pytest -q",
+            "uv run --with pytest pytest -q -p no:cacheprovider {file}",
+        ),
+        (
+            "uvx --from pytest pytest tests",
+            "uvx --from pytest pytest -q -p no:cacheprovider {file}",
+        ),
         ("/x/.venv/bin/pytest -x", "/x/.venv/bin/pytest -q -p no:cacheprovider {file}"),
         ("npm test", None),
         ("make test", None),
