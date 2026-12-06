@@ -178,10 +178,48 @@ def test_{name}(case):
     run(META, case)
 """
 
-CONFTEST = """import sys
+# Tests written during the search (generated suites) call solution.py their own way,
+# often with subprocess.run and no timeout. An answer that never finishes would then
+# hold the search until the value command's own timeout (600 s) for every suite. The
+# conftest bounds every test: a subprocess.run without a timeout gets the stdin limit,
+# and a test that spends more CPU time than that in-process is stopped.
+CONFTEST = f"""import signal
+import subprocess
+import sys
 from pathlib import Path
 
+import pytest
+
 sys.path.insert(0, str(Path(__file__).resolve().parent))
+
+TEST_TIMEOUT_S = {STDIN_TIMEOUT_S}
+_run = subprocess.run
+
+
+def _bounded_run(*args, **kwargs):
+    if kwargs.get("timeout") is None:
+        kwargs["timeout"] = TEST_TIMEOUT_S
+    return _run(*args, **kwargs)
+
+
+subprocess.run = _bounded_run
+
+
+@pytest.hookimpl(wrapper=True)
+def pytest_runtest_call(item):
+    if not hasattr(signal, "setitimer"):
+        return (yield)
+
+    def stop(signum, frame):
+        raise TimeoutError("test used more than " + str(TEST_TIMEOUT_S) + " s of CPU time")
+
+    old = signal.signal(signal.SIGVTALRM, stop)
+    signal.setitimer(signal.ITIMER_VIRTUAL, TEST_TIMEOUT_S)
+    try:
+        return (yield)
+    finally:
+        signal.setitimer(signal.ITIMER_VIRTUAL, 0)
+        signal.signal(signal.SIGVTALRM, old)
 """
 
 

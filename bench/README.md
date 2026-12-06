@@ -112,7 +112,7 @@ A model tag can be pulled again as different weights, and Ollama cuts prompts to
 - **What the agent sees:**
   - the statement, as `README.md`;
   - `solution.py`: the LeetCode starter class, or a program that reads stdin;
-  - the statement's examples, as `tests/`.
+  - the statement's examples, as `tests/`. Its `conftest.py` limits every test in that folder to 10 s, the generated suites' included: a `subprocess.run` without a timeout gets one, and a test that spends more CPU time than that in-process is stopped. Without it, a generated test that runs a never-ending answer holds the search for the value command's 600 s, once per suite.
 - **What it is scored on:** every public and private test case, 1 to 42 per problem. Each case has a time limit (6 s for a LeetCode call, 10 s for an AtCoder run).
 - **Solved** means passing all of them, as LiveCodeBench counts it. Answers may use the Python standard library only, as the statement says: AtCoder's own judge has numpy, the scorer here does not.
 
