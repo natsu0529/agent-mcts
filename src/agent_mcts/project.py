@@ -45,6 +45,11 @@ class ValueConfig(BaseModel):
     # when that runs pytest.
     generate_command: str | None = None
     generate_timeout_s: float = Field(default=900.0, gt=0)  # per writer episode
+    # Output cap for a writer on the `openai` agent. Local models sometimes never stop
+    # writing and would otherwise run to the timeout; a reply cut off at the cap counts
+    # as a failed suite. 8192 tokens is about 28k characters, above every suite the
+    # 7B and 14B measurements kept (largest: 21k). None: no cap of its own.
+    generate_max_tokens: int | None = Field(default=8192, gt=0)
     # Score on the suites an earlier run wrote (the `generated/suites.json` next to its
     # journal) instead of writing new ones, e.g. to compare two settings on equal tests.
     generate_reuse: str | None = None
