@@ -139,6 +139,28 @@ python bench/lcb.py report bench/results/lcb/*
 
 Caveat: the problems are from early 2025. That is after `qwen2.5-coder` was released (September 2024), but before the training cutoff of current Claude models, which may have seen them and their solutions. A Claude Code episode can also run the examples itself before it answers. Both favour the frontier model.
 
+### AtCoder after Claude Opus 5.5: problems no model here has seen
+
+`bench/atcoder.py` removes the first caveat. Its 18 problems come from AtCoder Beginner Contests 477 to 487 (2026-09-26 to 2026-12-05), all held after Claude Opus 5.5 was released (2026-09-22), and long after `qwen2.5-coder`.
+
+- **Which problems:** tasks A to F of each contest. Two kinds are left out before drawing: tasks that accept more than one answer, and tasks whose editorials do not give solutions from at least two different editorials that build with the standard library alone. A and B count as easy, C and D as medium, E and F as hard, as LiveCodeBench rates AtCoder tasks. Six of each are drawn with a fixed seed; `atcoder_selection.json` lists them, with the rule.
+- **The hidden tests are made here, not taken from AtCoder's judge.** `atcoder_gen.py` has a generator per problem: 12 small, 10 mid-sized and 3 inputs at the limits of the constraints, plus the statement's examples, 26 to 29 cases per problem. Two solutions from the problem's editorials on AtCoder answer each input, and they must agree with each other, and with the statement on the examples, or `build` stops. The editorial code is compiled with `g++` (`CXX` picks another; Apple's clang lacks `<bits/stdc++.h>`).
+- **Same tests on every machine.** The generators are seeded, and `atcoder_selection.json` records a digest of each problem's cases. `build` stops if the cases it makes differ from the recorded ones.
+- **Not committed here:** the statements and the editorial code belong to AtCoder and their authors. `fetch` downloads them, one page a second, into a cache outside the checkout.
+- **Everything else is as in `lcb.py`:** the same task layout, prompt, time limits (10 s per run) and scoring, so the same `run.py` commands and `lcb.py report --selection bench/atcoder_selection.json` apply.
+
+```bash
+python bench/atcoder.py fetch --cache ~/atcoder-cache
+python bench/atcoder.py build --cache ~/atcoder-cache --out ~/atcoder-tasks
+python bench/lcb.py check --out ~/atcoder-tasks
+python bench/run.py run --tasks-dir ~/atcoder-tasks --work /tmp/atc-opus \
+  --agent claude --model claude-opus-5-5 --arms single --reps 2 --jobs 3 \
+  --results bench/results/atcoder/claude-opus-5-5
+python bench/lcb.py report --selection bench/atcoder_selection.json bench/results/atcoder/*
+```
+
+Caveats: the hidden tests are ours, not AtCoder's, so they may miss a case the official tests would catch; that makes answers look better, for every model alike. A Claude Code episode can still run the examples before it answers.
+
 ## Results so far
 
 `results/` holds one JSON file per run and `REPORT.md`, the output of `report` for each

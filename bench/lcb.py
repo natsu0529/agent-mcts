@@ -396,10 +396,10 @@ def cmd_check(args: argparse.Namespace) -> None:
 SOLVED = 1 - 1e-9
 
 
-def _rows(results: Path) -> list[dict]:
+def _rows(results: Path, selection: Path = SELECTION) -> list[dict]:
     """One row per answer: a `single` run's attempt, and a `generated` run's first
     attempt (what one run of the agent gives) and its search answer."""
-    names = {p["task"]: p for p in json.loads(SELECTION.read_text())["problems"]}
+    names = {p["task"]: p for p in json.loads(selection.read_text())["problems"]}
     rows = []
     for path in sorted(results.glob("lcb-*.json")):
         run = json.loads(path.read_text())
@@ -435,7 +435,7 @@ def _solved(rows: list[dict]) -> str:
 
 
 def cmd_report(args: argparse.Namespace) -> None:
-    rows = [r for d in args.results for r in _rows(Path(d))]
+    rows = [r for d in args.results for r in _rows(Path(d), Path(args.selection))]
     groups: dict[tuple[str, str], list[dict]] = defaultdict(list)
     for r in rows:
         groups[(r["model"], r["setting"])].append(r)
@@ -466,6 +466,12 @@ def main() -> None:
     p.set_defaults(fn=cmd_check)
     p = sub.add_parser("report")
     p.add_argument("results", nargs="+", help="results directories of `run.py run`")
+    p.add_argument(
+        "--selection",
+        default=str(SELECTION),
+        help="the problems to count (default: lcb_selection.json; atcoder_selection.json "
+        "for the tasks of atcoder.py)",
+    )
     p.set_defaults(fn=cmd_report)
     args = parser.parse_args()
     args.fn(args)
