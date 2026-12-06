@@ -103,63 +103,55 @@ python bench/run.py report --results bench/results/local/qwen2.5-coder-7b
 
 A model tag can be pulled again as different weights, and Ollama cuts prompts to its context length without an error, so each result records `model_id` (the tag plus the first 12 characters of its digest), `parameter_size`, `quantization`, `context_length` (the one the server loaded the model with) and `server_version`. A server other than Ollama leaves these empty. Keep `--jobs` at 1 on a laptop: Ollama queues the requests anyway, and episodes that wait in the queue run into the timeout.
 
-### LiveCodeBench: a frontier model against a local model with the search
+### Contest problems: a small local model with the search against a larger one
 
-`bench/lcb.py` turns 36 problems from [LiveCodeBench](https://livecodebench.github.io/) release_v6 into tasks:
+On a single 24 GB GPU, a user can run a larger model once, or a smaller one several times with the search. These tasks compare the two on contest problems:
 
-- **Which problems:** contests from January to April 2025, six from each platform (AtCoder, LeetCode) and difficulty (easy, medium, hard), drawn with a fixed seed. They are listed in `lcb_selection.json`, with the dataset revision they come from.
-- **Not committed here:** the problems belong to their sites. `build` downloads the pinned revision and writes the tasks outside the checkout.
-- **What the agent sees:**
-  - the statement, as `README.md`;
-  - `solution.py`: the LeetCode starter class, or a program that reads stdin;
-  - the statement's examples, as `tests/`. Its `conftest.py` limits every test in that folder to 10 s, the generated suites' included: a `subprocess.run` without a timeout gets one, and a test that spends more CPU time than that in-process is stopped. Without it, a generated test that runs a never-ending answer holds the search for the value command's 600 s, once per suite.
-- **What it is scored on:** every public and private test case, 1 to 42 per problem. Each case has a time limit (6 s for a LeetCode call, 10 s for an AtCoder run).
-- **Solved** means passing all of them, as LiveCodeBench counts it. Answers may use the Python standard library only, as the statement says: AtCoder's own judge has numpy, the scorer here does not.
+- `qwen2.5-coder:14b`, single attempt: the first attempt (`n1`) of each `generated` run;
+- `qwen2.5-coder:14b` with the tree search: the answer of each `generated` run;
+- `qwen2.5-coder:32b`, single attempt: `single`. The 32B only just fits a 24 GB card, with no room for parallel attempts.
 
-The comparison has three settings:
+#### AtCoder problems from late 2026
 
-- a frontier model's single attempt: `single` with `--agent claude`, one Claude Code episode;
-- a local model's single attempt: the first attempt (`n1`) of each `generated` run;
-- the same local model with the tree search: the answer of each `generated` run.
-
-```bash
-python bench/lcb.py build --out /tmp/lcb-tasks          # downloads ~130 MB once
-python bench/lcb.py check --out /tmp/lcb-tasks          # every stub fails its examples
-# the frontier model, one attempt per problem
-python bench/run.py run --tasks-dir /tmp/lcb-tasks --work /tmp/lcb-opus \
-  --agent claude --model claude-opus-5-5 --arms single --reps 2 --jobs 3 \
-  --results bench/results/lcb/claude-opus-5-5
-# the local model with the search (its first attempts give the single-attempt row)
-OLLAMA_CONTEXT_LENGTH=32768 ollama serve
-python bench/run.py run --tasks-dir /tmp/lcb-tasks --work /tmp/lcb-14b \
-  --agent openai --model qwen2.5-coder:14b --arms generated --nodes 5 --reps 2 --jobs 1 \
-  --results bench/results/lcb/qwen2.5-coder-14b
-python bench/lcb.py report bench/results/lcb/*
-```
-
-Caveat: the problems are from early 2025. That is after `qwen2.5-coder` was released (September 2024), but before the training cutoff of current Claude models, which may have seen them and their solutions. A Claude Code episode can also run the examples itself before it answers. Both favour the frontier model.
-
-### AtCoder after Claude Opus 5.5: problems no model here has seen
-
-`bench/atcoder.py` removes the first caveat. Its 18 problems come from AtCoder Beginner Contests 477 to 487 (2026-09-26 to 2026-12-05), all held after Claude Opus 5.5 was released (2026-09-22), and long after `qwen2.5-coder`.
+`bench/atcoder.py` builds 18 tasks from AtCoder Beginner Contests 477 to 487 (2026-09-26 to 2026-12-05). These contests are recent, so no model compared here can have seen them in training.
 
 - **Which problems:** tasks A to F of each contest. Two kinds are left out before drawing: tasks that accept more than one answer, and tasks whose editorials do not give solutions from at least two different editorials that build with the standard library alone. A and B count as easy, C and D as medium, E and F as hard, as LiveCodeBench rates AtCoder tasks. Six of each are drawn with a fixed seed; `atcoder_selection.json` lists them, with the rule.
 - **The hidden tests are made here, not taken from AtCoder's judge.** `atcoder_gen.py` has a generator per problem: 12 small, 10 mid-sized and 3 inputs at the limits of the constraints, plus the statement's examples, 26 to 29 cases per problem. Two solutions from the problem's editorials on AtCoder answer each input, and they must agree with each other, and with the statement on the examples, or `build` stops. The editorial code is compiled with `g++` (`CXX` picks another; Apple's clang lacks `<bits/stdc++.h>`).
 - **Same tests on every machine.** The generators are seeded, and `atcoder_selection.json` records a digest of each problem's cases. `build` stops if the cases it makes differ from the recorded ones.
 - **Not committed here:** the statements and the editorial code belong to AtCoder and their authors. `fetch` downloads them, one page a second, into a cache outside the checkout.
-- **Everything else is as in `lcb.py`:** the same task layout, prompt, time limits (10 s per run) and scoring, so the same `run.py` commands and `lcb.py report --selection bench/atcoder_selection.json` apply.
+- **What the agent sees:**
+  - the statement, as `README.md`;
+  - `solution.py`, a program that reads stdin;
+  - the statement's examples, as `tests/`. Its `conftest.py` limits every test in that folder to 10 s, the generated suites' included: a `subprocess.run` without a timeout gets one, and a test that spends more CPU time than that in-process is stopped. Without it, a generated test that runs a never-ending answer holds the search for the value command's 600 s, once per suite.
+- **Solved** means passing every hidden case, each within 10 s. Answers may use the Python standard library only, as the statement says.
 
 ```bash
 python bench/atcoder.py fetch --cache ~/atcoder-cache
 python bench/atcoder.py build --cache ~/atcoder-cache --out ~/atcoder-tasks
-python bench/lcb.py check --out ~/atcoder-tasks
-python bench/run.py run --tasks-dir ~/atcoder-tasks --work /tmp/atc-opus \
-  --agent claude --model claude-opus-5-5 --arms single --reps 2 --jobs 3 \
-  --results bench/results/atcoder/claude-opus-5-5
+python bench/lcb.py check --out ~/atcoder-tasks          # every stub fails its examples
+OLLAMA_CONTEXT_LENGTH=32768 ollama serve
+# the 14B with the search (its first attempts give the single-attempt row)
+python bench/run.py run --tasks-dir ~/atcoder-tasks --work /tmp/atc-14b \
+  --agent openai --model qwen2.5-coder:14b --arms generated --nodes 5 --reps 2 --jobs 1 \
+  --results bench/results/atcoder/qwen2.5-coder-14b
+# the 32B, one attempt per problem
+python bench/run.py run --tasks-dir ~/atcoder-tasks --work /tmp/atc-32b \
+  --agent openai --model qwen2.5-coder:32b --arms single --reps 2 --jobs 1 \
+  --results bench/results/atcoder/qwen2.5-coder-32b
 python bench/lcb.py report --selection bench/atcoder_selection.json bench/results/atcoder/*
 ```
 
-Caveats: the hidden tests are ours, not AtCoder's, so they may miss a case the official tests would catch; that makes answers look better, for every model alike. A Claude Code episode can still run the examples before it answers.
+Caveat: the hidden tests are ours, not AtCoder's, so they may miss a case the official tests would catch. That makes answers look better, for every model alike.
+
+#### LiveCodeBench release_v6
+
+`bench/lcb.py` builds the same kind of task from 36 problems of [LiveCodeBench](https://livecodebench.github.io/) release_v6 (January to April 2025, six from each platform and difficulty, listed in `lcb_selection.json` with the dataset revision). `build` downloads that revision; LeetCode problems call the method in-process with a 6 s limit. `atcoder.py` reuses its task layout, runner and report. Its problems are older than the AtCoder set, so newer models may have seen them in training.
+
+```bash
+python bench/lcb.py build --out /tmp/lcb-tasks          # downloads ~130 MB once
+python bench/lcb.py check --out /tmp/lcb-tasks
+python bench/lcb.py report bench/results/lcb/*
+```
 
 ## Results so far
 
