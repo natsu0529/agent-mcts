@@ -19,7 +19,7 @@ The same from a terminal: `agent-mcts run --agent openai --model qwen2.5-coder:7
 
 It drives Claude Code the same way (measured with `haiku`), and ships a Codex CLI adapter tested so far only against a fake `codex` binary ([Supported agents](#supported-agents)).
 
-> **Status: v0.5.** Early but real: the full loop (search → live tree → apply) works with local models on Ollama and with Claude Code. Built in the open; star the repo to follow along, or [jump in](#contributing).
+> **Status: v0.6, beta.** Ready to use: the whole loop (start a search, watch the tree, apply the answer) works from the browser or the terminal, with local models on Ollama and with Claude Code. Settings may still change before 1.0. Built in the open; star the repo to follow along, or [jump in](#contributing).
 
 ## Local models in five minutes
 
@@ -209,7 +209,7 @@ agent-mcts ui          # the same in the browser, and start, stop and apply runs
 |---|---|---|---|
 | Claude Code | `claude -p` | native (`--fork-session`) | ✅ v0.1, verified |
 | Codex CLI | `codex exec --json` | context injection | v0.2, tested only against a fake `codex` binary |
-| Local models (Ollama, llama.cpp, vLLM, ...) | OpenAI-compatible `/v1/chat/completions` | conversation copied in memory | ✅ v0.5, measured on Ollama with `qwen2.5-coder` 7B and 14B ([setup](docs/configuration.md#local-models)) |
+| Local models (Ollama, llama.cpp, vLLM, ...) | OpenAI-compatible `/v1/chat/completions` | conversation copied in memory | ✅ v0.5, measured on Ollama with `qwen2.5-coder` 7B, 14B and 32B ([setup](docs/configuration.md#local-models)) |
 | Kimi CLI | `kimi -p` | context injection | planned |
 | Gemini CLI, OpenCode, ... | | | [adapter PRs welcome!](#contributing) |
 
@@ -245,7 +245,8 @@ Search hyperparameters are first-class: this is built by an MCTS researcher and 
 - [x] **v0.3** — LLM-as-judge value fn, final head-to-head selection, sibling ranking, `resume`, parallel expansion, selection policy knobs
 - [x] **v0.4** — generated-tests value fn (`--generate-tests`), hidden-test benchmark in `bench/`
 - [x] **v0.5** — local models: an OpenAI-compatible adapter for Ollama, llama.cpp and vLLM ([#50](https://github.com/natsu0529/agent-mcts/issues/50)) and a benchmark on a 7B and a 14B model; adaptive widening ([#58](https://github.com/natsu0529/agent-mcts/issues/58)); `agent-mcts ui`, a read-only page that follows the search live ([#59](https://github.com/natsu0529/agent-mcts/issues/59)). The answer to "does search beat best-of-N at the same budget?": on these models the two are level, and picking among attempts by generated tests is what helps ([On local models](#on-local-models))
-- [ ] **v0.6** — the whole loop in the browser: `agent-mcts ui` grows a form to start and stop runs, with the tree search or best-of-N as a choice (`strategy`, [#66](https://github.com/natsu0529/agent-mcts/issues/66)), and a button to apply the answer ([#59](https://github.com/natsu0529/agent-mcts/issues/59)); a token cap on local test writers ([#65](https://github.com/natsu0529/agent-mcts/issues/65)). Harder tasks ([#43](https://github.com/natsu0529/agent-mcts/issues/43)) and an adaptive stop rule ([#38](https://github.com/natsu0529/agent-mcts/issues/38)) to find where revisions pay
+- [x] **v0.6** — the whole loop in the browser: `agent-mcts ui` starts and stops runs, with the tree search or best-of-N as a choice (`strategy`, [#66](https://github.com/natsu0529/agent-mcts/issues/66)), and applies the answer ([#59](https://github.com/natsu0529/agent-mcts/issues/59)); a token cap on local test writers ([#65](https://github.com/natsu0529/agent-mcts/issues/65)); contest benchmarks (LiveCodeBench, recent AtCoder problems) and a 14B with the search against a 32B on one 24 GB GPU ([A 14B with the search against a 32B](#a-14b-with-the-search-against-a-32b))
+- [ ] **v0.7** — harder tasks ([#43](https://github.com/natsu0529/agent-mcts/issues/43)) and an adaptive stop rule ([#38](https://github.com/natsu0529/agent-mcts/issues/38)) to find where revisions pay
 - [ ] **Later** — Kimi CLI ([#2](https://github.com/natsu0529/agent-mcts/issues/2)) and Gemini CLI ([#3](https://github.com/natsu0529/agent-mcts/issues/3)) adapters, in-agent activation (`/tree` inside Claude Code via MCP), benchmark mode (same task, N agents, compare trees)
 
 ## Contributing
