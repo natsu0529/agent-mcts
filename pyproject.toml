@@ -5,7 +5,7 @@ build-backend = "hatchling.build"
 [project]
 name = "agent-mcts"
 dynamic = ["version"]
-description = "Turn any coding agent into a tree-searching agent — an MCTS test-time search harness for Claude Code, Codex CLI, Kimi CLI, and more."
+description = "Get more out of the coding model on your own GPU: runs a local LLM (Ollama, llama.cpp, vLLM) many times, scores every attempt on tests, and hands you the best. Also drives Claude Code."
 readme = "README.md"
 license = "MIT"
 license-files = ["LICENSE"]
@@ -24,6 +24,8 @@ keywords = [
     "coding-agent",
     "test-time-search",
     "claude-code",
+    "local-llm",
+    "ollama",
 ]
 classifiers = [
     "Development Status :: 4 - Beta",
