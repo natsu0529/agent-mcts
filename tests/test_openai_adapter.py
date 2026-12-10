@@ -283,7 +283,7 @@ def test_model_is_required() -> None:
 
 def test_backend_metadata(server: FakeServer) -> None:
     agent = adapter(server)
-    assert agent.name == "openai"
+    assert agent.name == "local"
     assert agent.reports_cost is False
 
 

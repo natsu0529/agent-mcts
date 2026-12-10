@@ -18,6 +18,8 @@ from agent_mcts.core.model import Node, NodeStatus, RunMeta, Tree
 from agent_mcts.core.value import Evaluation
 from agent_mcts.core.worktree import WorktreeManager
 
+pytestmark = pytest.mark.usefixtures("claude_by_default")
+
 runner = CliRunner()
 
 HALF = "echo '1 failed, 1 passed'; exit 1"  # always 0.5: never solved, never stops early

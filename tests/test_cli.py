@@ -14,6 +14,8 @@ from agent_mcts import __version__, cli, project
 from agent_mcts.adapters.base import EpisodeResult, TokenUsage
 from agent_mcts.core import journal
 
+pytestmark = pytest.mark.usefixtures("claude_by_default")
+
 runner = CliRunner()
 
 VALUE_CMD = "test -f attempt.txt"  # baseline lacks the file → 0.0; any episode → 1.0
@@ -209,7 +211,7 @@ def test_run_selects_openai_agent_with_its_config(
 
     output = do_run(["--agent", "openai", "--agent-timeout", "42"])
 
-    assert "Agent: openai" in output
+    assert "Agent: local" in output
     [kwargs] = FakeOpenAIAdapter.kwargs
     assert kwargs == {
         "model": "qwen2.5-coder:7b",

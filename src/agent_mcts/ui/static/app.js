@@ -133,7 +133,7 @@ async function showRuns() {
             el("p", {}, newButton)]
           : el("p", { class: "muted" }, "Start a search in this repository and it appears here as it starts:"),
         el("pre", { class: "cmd" }, 'agent-mcts run "<what to fix>"'),
-        el("p", { class: "muted small" }, "A local model: add ", el("code", {}, "--agent openai --model qwen2.5-coder:7b"), "."),
+        el("p", { class: "muted small" }, "A local model: add ", el("code", {}, "--model qwen2.5-coder:7b"), "."),
       ));
     } else {
       main.replaceChildren(...[
@@ -693,7 +693,7 @@ function renderDiff(text) {
 // --- new run -------------------------------------------------------------------------
 
 const AGENTS = [
-  ["openai", "Local model", "Ollama, llama.cpp, vLLM, LM Studio"],
+  ["local", "Local model", "Ollama, llama.cpp, vLLM, LM Studio"],
   ["claude", "Claude Code", "the claude CLI"],
   ["codex", "Codex CLI", "the codex CLI"],
 ];
@@ -717,12 +717,12 @@ async function showNew() {
     return;
   }
   const form = {
-    task: "", agent: defaults.agent, model: defaults.model || (defaults.agent === "openai" ? "qwen2.5-coder:7b" : ""),
+    task: "", agent: defaults.agent, model: defaults.model || (defaults.agent === "local" ? "qwen2.5-coder:7b" : ""),
     strategy: defaults.strategy || "tree", max_nodes: Math.min(defaults.max_nodes || 8, 100),
-    parallel: defaults.parallel || 1, generate_tests: defaults.agent === "openai" ? true : Boolean(defaults.generate_tests),
+    parallel: defaults.parallel || 1, generate_tests: Boolean(defaults.generate_tests),
     value: defaults.value || "",
   };
-  if (form.agent === "openai" && form.max_nodes > 12) form.max_nodes = 8;
+  if (form.agent === "local" && form.max_nodes > 12) form.max_nodes = 8;
   let checks = null, models = [];
 
   const checkList = el("div", { class: "checks" }, el("p", { class: "muted small" }, "Checking…"));
@@ -782,9 +782,9 @@ async function showNew() {
 
   const renderModel = () => {
     modelInput.value = form.model || "";
-    modelInput.placeholder = form.agent === "openai" ? "qwen2.5-coder:7b" : "the CLI's default";
+    modelInput.placeholder = form.agent === "local" ? "qwen2.5-coder:7b" : "the CLI's default";
     modelRow.replaceChildren(el("span", { class: "label" }, "Model"), modelInput, modelList,
-      el("span", { class: "muted small" }, form.agent === "openai" ? "Pick one the server has, or type a name." : "Leave empty for the agent's default."));
+      el("span", { class: "muted small" }, form.agent === "local" ? "Pick one the server has, or type a name." : "Leave empty for the agent's default."));
   };
   modelInput.addEventListener("input", () => { form.model = modelInput.value.trim(); runChecks(); refreshCommand(); });
   renderModel();
@@ -828,8 +828,8 @@ async function showNew() {
         el("div", { class: "field" }, el("span", { class: "label" }, "Agent"),
           choice("agents", AGENTS, () => form.agent, (key) => {
             form.agent = key;
-            if (key === "openai" && !form.model) form.model = "qwen2.5-coder:7b";
-            if (key !== "openai" && form.model && form.model.includes(":")) form.model = "";
+            if (key === "local" && !form.model) form.model = "qwen2.5-coder:7b";
+            if (key !== "local" && form.model && form.model.includes(":")) form.model = "";
             renderModel(); runChecks(); refreshCommand();
           })),
         modelRow,

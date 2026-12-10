@@ -19,6 +19,8 @@ from agent_mcts.core.model import Node, NodeStatus, RunMeta, Tree
 from agent_mcts.core.value import Evaluation
 from agent_mcts.core.worktree import WorktreeManager
 
+pytestmark = pytest.mark.usefixtures("claude_by_default")
+
 
 class GatedBackend:
     """Episodes wait `delay` seconds; the peak number waiting at once is recorded."""

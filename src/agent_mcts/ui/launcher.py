@@ -26,7 +26,7 @@ from agent_mcts import project
 from agent_mcts.core.generated import default_command
 from agent_mcts.ui import runs
 
-AGENTS = ("openai", "claude", "codex")
+AGENTS = ("local", "claude", "codex")
 STRATEGIES = ("tree", "best-of-n")
 MAX_TASK_CHARS = 20_000
 _MODEL = re.compile(r"^[A-Za-z0-9][A-Za-z0-9._:/@+-]{0,199}$")
@@ -73,6 +73,8 @@ class RunRequest:
         if len(task) > MAX_TASK_CHARS:
             raise LaunchError(f"the task is longer than {MAX_TASK_CHARS} characters")
         agent = body.get("agent")
+        if isinstance(agent, str):
+            agent = project.canonical_agent(agent)
         if agent not in AGENTS:
             raise LaunchError(f"agent must be one of {', '.join(AGENTS)}")
         model = body.get("model") or None
@@ -135,12 +137,18 @@ class Launcher:
             cfg, error = project.ProjectConfig(), str(exc)
         value = cfg.value.command or project.detect_value_command(self.repo)
         return {
-            "agent": cfg.agent if cfg.agent in AGENTS else "claude",
+            "agent": cfg.agent if cfg.agent in AGENTS else "local",
             "model": cfg.model,
             "strategy": cfg.search.strategy,
             "max_nodes": cfg.search.max_nodes,
             "parallel": cfg.search.parallelism,
-            "generate_tests": cfg.value.generate_tests,
+            "generate_tests": (
+                cfg.value.generate_tests
+                if cfg.value.generate_tests is not None
+                else project.generate_tests_by_default(
+                    cfg.agent, cfg.value.model_copy(update={"command": value})
+                )
+            ),
             "value": value,
             "configured_value": cfg.value.command is not None,
             "openai_url": cfg.openai.base_url,
@@ -174,7 +182,7 @@ class Launcher:
                         f"{project.CONFIG_FILENAME}",
                     )
                 )
-        if agent == "openai":
+        if project.canonical_agent(agent) == "local":
             models, server = _openai_models(cfg.openai.base_url, cfg.openai.api_key_env)
             checks.append(server)
             if server["level"] == "ok":

@@ -1,16 +1,16 @@
 # Configuration
 
-Zero config required. When you need it, `.agent-mcts.toml`:
+Everything is optional except, for a local model, the model. `.agent-mcts.toml`:
 
 ```toml
-agent = "claude"                  # or "codex", or "openai" (see "Local models")
-model = "haiku"                   # optional agent-model override
+agent = "local"                   # the default (see "Local models"); or "claude", or "codex"
+model = "qwen2.5-coder:7b"        # required for local; optional override for the CLI agents
 
 [claude]
 timeout_s = 1200                  # wall-clock limit for each agent episode
 allowed_tools = ["Bash(go test *)"] # optional additional headless permissions
 
-[openai]                          # only for agent = "openai"
+[openai]                          # only for agent = "local": the OpenAI-compatible endpoint
 base_url = "http://localhost:11434/v1"  # default: Ollama
 # api_key_env = "MY_API_KEY"      # name of the variable holding a key, if the server wants one
 # temperature = 0.8               # default: the server's
@@ -24,10 +24,11 @@ judge = true                      # also score each attempt with an LLM judge (d
 judge_model = "haiku"             # optional cheaper model for the judge only
 w_test = 0.5                      # reward = w_test * tests + w_judge * judge
 w_judge = 0.5
-# generate_tests = true           # or: score on tests an agent writes from the task (not with judge)
+# generate_tests = true           # or: score on tests an agent writes from the task (not with judge);
+                                  # default: on for agent = "local" with a pytest command, off otherwise
 # generate_suites = 3             # how many test files to write, once per run
 # generate_timeout_s = 900        # per test-writer episode
-# generate_max_tokens = 8192      # output cap per test file on the openai agent; a reply cut off there fails
+# generate_max_tokens = 8192      # output cap per test file on the local agent; a reply cut off there fails
 # generate_command = "npx jest {file}"  # runs one file; derived from `command` for pytest
 # w_generated = 0.5               # reward = w_test * tests + w_generated * generated tests
 # generate_reuse = ".agent-mcts/runs/<run>/generated/suites.json"  # score on an earlier run's tests
@@ -36,15 +37,17 @@ w_judge = 0.5
 strategy = "tree"                 # or "best-of-n": every episode a fresh first attempt, no revisions
 max_nodes = 20                    # episode budget
 max_cost_usd = 10.0               # ceiling on costs reported by completed episodes (Claude)
+parallelism = 1                   # episodes in flight at once (`-j`); see "Running in parallel"
 c_uct = 1.414                     # UCT exploration constant — yes, it's exposed
 root_width = 3                    # diverse first attempts under the root (tree only)
 refine_width = 2                  # revision children per node (tree only)
 max_depth = 3
+# Experimental: the settings below are for research and may change or go away without a
+# major version (see "Stability"). The ones above are stable from 1.0.
 backup = "mean"                   # "mean" (classic UCT), "max" (best in subtree) or "mix"
 selection = "descend"             # or "global": best expandable node anywhere in the tree
 depth_bonus = 0.0                 # with "global": + depth_bonus * exp(-depth_bonus_decay * (d - 1))
 depth_penalty = 0.0               # with "global": - depth_penalty * sqrt(d)
-parallelism = 1                   # episodes in flight at once (`-j`); see "Running in parallel"
 give_up_after = 0                 # stop revising a line after this many low scores in a row
 low_reward = 0.25                 # what counts as a low score for give_up_after
 widen = "fixed"                   # or "adaptive": choose first attempt vs revision as it goes
@@ -53,6 +56,10 @@ widen_start = 2                   # with "adaptive": first attempts made before 
 ```
 
 CLI flags (`--agent`, `-n`, `--max-cost`, `--value`, `--model`, `--agent-timeout`, `--judge/--no-judge`, `--generate-tests/--no-generate-tests`, `-j/--parallel`) override the file. The configured value command is automatically allowed inside the headless Claude session; use `claude.allowed_tools` for additional commands the agent may need. If your `claude` or `codex` binary lives somewhere unusual, point `AGENT_MCTS_CLAUDE_BIN` or `AGENT_MCTS_CODEX_BIN` at it.
+
+## Stability
+
+From 1.0, the commands, their flags, and the settings in the example above (except the ones marked experimental) keep their names and meaning until 2.0. A setting that is renamed keeps working under its old name, as `openai` does for `local`. The experimental `[search]` settings (`backup`, `selection`, the depth terms, `give_up_after`, `widen`, `sibling_weight`) are research knobs: they may change or be removed in any release, and the release notes will say so.
 
 ## LLM judge
 
@@ -81,7 +88,7 @@ The judge only reads diffs, and on the [benchmark](../bench/README.md) that was 
 - The suites are stored with the run (`.agent-mcts/runs/<run>/generated/`), and `resume` scores new attempts on the same files. Writing them is charged to the baseline evaluation, so `show n0` shows its cost; it counts toward `max_cost_usd` but not toward `max_nodes`.
 - To score a new run on the tests an earlier run wrote, for instance to compare two settings on equal tests, pass `--generate-reuse <earlier run>/generated/suites.json` (or set `generate_reuse`). The file is copied into the new run, and nothing is written or charged for tests. Every suite path must stay inside the repository. Prefer the flag when the attempts must not see where the tests are: the config file is part of the repository they work in.
 - If no suite could be written, every attempt scores 0 on that half and the reason appears in its detail, so the tests alone decide.
-- On the `openai` agent, each writer reply is capped at `generate_max_tokens` (8192) tokens. Local models sometimes never stop writing; on the 14B, 16 of 120 writers ran to the 900-second timeout before the cap existed. A reply cut off at the cap fails that suite, and the run says so. The largest suite the 7B and 14B wrote was about 21,000 characters, well under the cap. A lower `[openai] max_tokens` wins.
+- On the `local` agent, each writer reply is capped at `generate_max_tokens` (8192) tokens. Local models sometimes never stop writing; on the 14B, 16 of 120 writers ran to the 900-second timeout before the cap existed. A reply cut off at the cap fails that suite, and the run says so. The largest suite the 7B and 14B wrote was about 21,000 characters, well under the cap. A lower `[openai] max_tokens` wins.
 - Generated tests can share the mistake the task is about. On a bug report about misaligned Japanese text, the writer measured alignment in characters, as the buggy code did, so the unfixed code passed its tests and every fix failed them. The untouched repository is therefore offered as the answer only when every attempt does worse on your own tests; otherwise the best attempt is, and `run` and `show` print a warning when the generated tests (or the judge) scored the untouched repository higher.
 
 It is an alternative to the judge, not an addition: turn on one of them. `agent-mcts show <node>` prints `tests=` and `generated=`.
@@ -92,11 +99,11 @@ On a vague bug report the judge is the safer choice: there the generated tests c
 
 ## Local models
 
-`agent = "openai"` drives any OpenAI-compatible chat endpoint: Ollama, llama.cpp's `llama-server`, vLLM, LM Studio. It is meant for local models, where a single attempt leaves the most room to improve and extra attempts cost nothing but time.
+`agent = "local"`, the default, drives any OpenAI-compatible chat endpoint: Ollama, llama.cpp's `llama-server`, vLLM, LM Studio. It is meant for local models, where a single attempt leaves the most room to improve and extra attempts cost nothing but time.
 
 ```bash
 ollama pull qwen2.5-coder:7b
-agent-mcts run "fix the failing date parser test" --agent openai --model qwen2.5-coder:7b
+agent-mcts run "fix the failing date parser test" --model qwen2.5-coder:7b
 ```
 
 It works differently from the CLI agents, because small models are unreliable at driving file-editing tools:
@@ -112,7 +119,9 @@ The whole repository goes into every prompt, so this suits small repositories. M
 
 For a server on another machine, set `base_url`; for one that wants a key, put the key in an environment variable and name it in `api_key_env`.
 
-**Which strategy.** Turn on `generate_tests`: on `qwen2.5-coder` 7B and 14B, picking among attempts by generated tests is what raised the score. How the attempts are spent mattered less. The default tree search and best-of-N (`strategy = "best-of-n"` or `--strategy best-of-n`, every attempt a fresh one) scored within noise of each other, and both beat revising one attempt in a line ([bench](../bench/README.md#ninth-measurement-a-14b-local-model)). The tree shows how each revision fared; best-of-N can run every attempt at once with `-j`, if the server serves requests in parallel (`OLLAMA_NUM_PARALLEL`, llama.cpp `-np`, vLLM).
+Before 1.0 this agent was called `openai`; that name still works, in the file and in `--agent`, and runs recorded under it resume as before.
+
+**Which strategy.** Keep `generate_tests` on (the default here): on `qwen2.5-coder` 7B and 14B, picking among attempts by generated tests is what raised the score. How the attempts are spent mattered less. The default tree search and best-of-N (`strategy = "best-of-n"` or `--strategy best-of-n`, every attempt a fresh one) scored within noise of each other, and both beat revising one attempt in a line ([bench](../bench/README.md#ninth-measurement-a-14b-local-model)). The tree shows how each revision fared; best-of-N can run every attempt at once with `-j`, if the server serves requests in parallel (`OLLAMA_NUM_PARALLEL`, llama.cpp `-np`, vLLM).
 
 **Watching it.** `agent-mcts ui` shows the runs in the browser, live, and can start, stop and apply them (`--read-only` turns that off). When the model runs on another machine, start the viewer there with `--no-browser` and forward its port over SSH (`ssh -L 8765:127.0.0.1:8765 <gpu-host>`).
 

@@ -48,7 +48,7 @@ app = typer.Typer(
 )
 console = Console()
 
-SUPPORTED_AGENTS = ("claude", "codex", "openai")
+SUPPORTED_AGENTS = ("local", "claude", "codex")
 
 
 def _fail(message: str) -> NoReturn:
@@ -71,7 +71,8 @@ def _build_adapter(
     for_judge: bool = False,
     max_tokens: int | None = None,
 ) -> AgentBackend:
-    """`max_tokens` caps an `openai` reply below `[openai] max_tokens`; CLI agents ignore it."""
+    """`max_tokens` caps a `local` reply below `[openai] max_tokens`; CLI agents ignore it."""
+    agent_name = project.canonical_agent(agent_name)
     if agent_name == "claude":
         value_command = cfg.value.command
         allowed_tools = list(dict.fromkeys([f"Bash({value_command})"] if value_command else []))
@@ -85,7 +86,7 @@ def _build_adapter(
         )
     if agent_name == "codex":
         return CodexCliAdapter(model=model or cfg.model, timeout_s=timeout_s)
-    if agent_name == "openai":
+    if agent_name == "local":
         oa = cfg.openai
         return OpenAICompatAdapter(
             model=model or cfg.model,
@@ -144,7 +145,8 @@ def run(
         str | None,
         typer.Option(
             "--agent",
-            help="Agent backend to use: claude, codex or openai (any OpenAI-compatible endpoint).",
+            help="Agent backend: local (a model on Ollama, llama.cpp, vLLM or any "
+            "OpenAI-compatible endpoint; the default), claude or codex.",
         ),
     ] = None,
     agent_timeout: Annotated[
@@ -219,11 +221,13 @@ def run(
     timeout_s = agent_timeout if agent_timeout is not None else cfg.claude.timeout_s
     if timeout_s <= 0:
         _fail("--agent-timeout must be greater than zero")
-    agent_name = agent or cfg.agent
+    agent_name = project.canonical_agent(agent or cfg.agent)
     if judge is not None:
         cfg.value.judge = judge
     if generate_tests is not None:
         cfg.value.generate_tests = generate_tests
+    elif cfg.value.generate_tests is None:
+        cfg.value.generate_tests = project.generate_tests_by_default(agent_name, cfg.value)
     if cfg.value.judge and cfg.value.generate_tests:
         _fail("--judge and --generate-tests are alternatives; turn on one of them")
     if cfg.value.generate_tests and cfg.value.generate_command is None:
@@ -350,7 +354,7 @@ def _print_plan(
         f"Budget: {budget} · Timeout: {timeout_s:.0f}s/episode"
         + (f" · Parallel: {cfg.search.parallelism}" if cfg.search.parallelism > 1 else "")
     )
-    if cfg.search.best_of_n and cfg.search.parallelism == 1 and backends.agent_name == "openai":
+    if cfg.search.best_of_n and cfg.search.parallelism == 1 and backends.agent_name == "local":
         console.print(
             "[dim]tip: no best-of-N attempt waits on another; with a server that serves "
             "requests in parallel (OLLAMA_NUM_PARALLEL, vLLM, llama.cpp -np), add "
