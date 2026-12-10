@@ -11,6 +11,7 @@ from typing import Self
 from pydantic import BaseModel, Field, ValidationError, model_validator
 
 from agent_mcts.core.engine import SearchConfig
+from agent_mcts.core.generated import default_command
 
 CONFIG_FILENAME = ".agent-mcts.toml"
 
@@ -39,7 +40,9 @@ class ValueConfig(BaseModel):
     # Generated tests (see `core.generated`): before the search an agent writes test
     # files from the task, and reward = w_test * tests + w_generated * generated tests.
     # An alternative to the judge, not an addition: turn on one of the two.
-    generate_tests: bool = False
+    # None: on for the `local` agent when the judge is off and a per-file command can be
+    # derived (the setting the local-model results were measured with), off otherwise.
+    generate_tests: bool | None = None
     generate_suites: int = Field(default=3, ge=1)
     # Runs one generated file; "{file}" is its path. Default: derived from `command`
     # when that runs pytest.
@@ -88,15 +91,47 @@ class OpenAIConfig(BaseModel):
     format_retries: int = Field(default=1, ge=0)
 
 
+# The name an agent used to have, and the name it has now. `openai` named the protocol
+# rather than what it is for, and read as the OpenAI API.
+AGENT_ALIASES = {"openai": "local"}
+
+
+def canonical_agent(name: str) -> str:
+    return AGENT_ALIASES.get(name, name)
+
+
+def generate_tests_by_default(agent_name: str, value: ValueConfig) -> bool:
+    """Generated tests are on for a local model unless something rules them out.
+
+    The local-model results were all measured with them: a small model's first
+    attempts rarely pass the visible tests, and the generated tests are what tells the
+    attempts apart. Off for the CLI agents, whose runs were cheap to judge instead.
+    """
+    if agent_name != "local" or value.judge or value.command is None:
+        return False
+    return value.generate_command is not None or default_command(value.command) is not None
+
+
 class ProjectConfig(BaseModel):
     """Contents of .agent-mcts.toml. Everything is optional; zero-config must work."""
 
-    agent: str = "claude"
+    agent: str = "local"
     model: str | None = None
     claude: ClaudeConfig = Field(default_factory=ClaudeConfig)
     openai: OpenAIConfig = Field(default_factory=OpenAIConfig)
     value: ValueConfig = Field(default_factory=ValueConfig)
     search: SearchConfig = Field(default_factory=SearchConfig)
+
+    @model_validator(mode="after")
+    def _canonical_agents(self) -> Self:
+        # Assign only on a change: assigning marks a field as set, and an unset `agent`
+        # must stay distinguishable from one the file names.
+        if canonical_agent(self.agent) != self.agent:
+            self.agent = canonical_agent(self.agent)
+        judge = self.value.judge_agent
+        if judge is not None and canonical_agent(judge) != judge:
+            self.value.judge_agent = canonical_agent(judge)
+        return self
 
 
 def find_repo_root(start: Path) -> Path:

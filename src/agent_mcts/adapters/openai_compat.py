@@ -114,7 +114,7 @@ class OpenAICompatAdapter:
     ) -> None:
         if not model:
             raise AdapterError(
-                "the openai agent needs a model: set `model` in .agent-mcts.toml or pass "
+                "the local agent needs a model: set `model` in .agent-mcts.toml or pass "
                 "--model (for Ollama, a name from `ollama list`, e.g. qwen2.5-coder:7b)"
             )
         self.model = model
@@ -132,7 +132,7 @@ class OpenAICompatAdapter:
 
     @property
     def name(self) -> str:
-        return "openai"
+        return "local"
 
     @property
     def reports_cost(self) -> bool:

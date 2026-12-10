@@ -43,7 +43,7 @@ def test_detect_nothing(repo: Path) -> None:
 
 def test_config_defaults_without_file(repo: Path) -> None:
     cfg = project.load_project_config(repo)
-    assert cfg.agent == "claude"
+    assert cfg.agent == "local"
     assert cfg.value.command is None
     assert cfg.search.max_nodes == 12
 
@@ -95,3 +95,26 @@ def test_latest_run_id(repo: Path) -> None:
         path.parent.mkdir(parents=True)
         path.write_text("")
     assert project.latest_run_id(repo) == "20260802-090000"
+
+
+def test_openai_is_an_alias_of_local(repo: Path) -> None:
+    (repo / project.CONFIG_FILENAME).write_text(
+        'agent = "openai"\n[value]\njudge_agent = "openai"\n'
+    )
+    cfg = project.load_project_config(repo)
+    assert cfg.agent == "local"
+    assert cfg.value.judge_agent == "local"
+
+
+@pytest.mark.parametrize(
+    ("agent", "command", "judge", "expected"),
+    [
+        ("local", "pytest -q", False, True),
+        ("local", "pytest -q", True, False),  # the judge is the alternative
+        ("local", "npm test", False, False),  # no per-file command to derive
+        ("claude", "pytest -q", False, False),
+    ],
+)
+def test_generated_tests_by_default(agent: str, command: str, judge: bool, expected: bool) -> None:
+    value = project.ValueConfig(command=command, judge=judge)
+    assert project.generate_tests_by_default(agent, value) is expected

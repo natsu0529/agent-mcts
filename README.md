@@ -15,9 +15,9 @@ cd your-project
 agent-mcts ui                     # New run → watch the tree grow → Apply… the answer
 ```
 
-The same from a terminal: `agent-mcts run --agent openai --model qwen2.5-coder:7b --generate-tests "fix the date parser"`, then `agent-mcts apply` to stage the chosen attempt for you to review and commit.
+The same from a terminal: `agent-mcts run --model qwen2.5-coder:7b "fix the date parser"`, then `agent-mcts apply` to stage the chosen attempt for you to review and commit.
 
-It drives Claude Code the same way (measured with `haiku`), and ships a Codex CLI adapter tested so far only against a fake `codex` binary ([Supported agents](#supported-agents)).
+It drives Claude Code the same way with `--agent claude` (measured with `haiku`), and ships a Codex CLI adapter tested so far only against a fake `codex` binary ([Supported agents](#supported-agents)).
 
 > **Status: v0.6, beta.** Ready to use: the whole loop (start a search, watch the tree, apply the answer) works from the browser or the terminal, with local models on Ollama and with Claude Code. Settings may still change before 1.0. Built in the open; star the repo to follow along, or [jump in](#contributing).
 
@@ -33,12 +33,10 @@ OLLAMA_CONTEXT_LENGTH=32768 ollama serve     # Ollama's default context is too s
 In your project, put the settings in `.agent-mcts.toml` so `agent-mcts run "<task>"` is all you type:
 
 ```toml
-agent = "openai"
-model = "qwen2.5-coder:7b"
+model = "qwen2.5-coder:7b"   # agent = "local" is the default: Ollama, llama.cpp, vLLM, ...
 
 [value]
-command = "pytest -q"        # your test command
-generate_tests = true        # also score attempts on tests an agent writes from the task
+command = "pytest -q"        # your test command; generated tests are on by default for local models
 
 [search]
 max_nodes = 5                # attempts per run, as in the measurements
@@ -193,7 +191,7 @@ agent-mcts ui          # the same in the browser, and start, stop and apply runs
                                │ AgentBackend protocol
             ┌──────────────────┼──────────────────┐
             ▼                  ▼                  ▼
-     claude adapter      codex adapter     openai adapter
+     claude adapter      codex adapter      local adapter
       (claude -p)        (codex exec)     (local models)
        verified          fake-tested         verified
 ```
@@ -215,14 +213,15 @@ agent-mcts ui          # the same in the browser, and start, stop and apply runs
 
 ## Configuration
 
-Zero config required. When you need it, `.agent-mcts.toml`:
+With a local model, `.agent-mcts.toml` needs only the model; everything else has a default:
 
 ```toml
-agent = "claude"                  # or "codex", or "openai" for a local model
+agent = "local"                   # the default; or "claude", or "codex"
+model = "qwen2.5-coder:7b"
 
 [value]
 command = "pytest tests/ -x -q"   # exit code + pass ratio → score in [0, 1]
-generate_tests = true             # also score on tests an agent writes from the task
+generate_tests = true             # the default for local models: also score on tests written from the task
 
 [search]
 max_nodes = 20                    # episode budget

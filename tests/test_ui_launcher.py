@@ -192,7 +192,7 @@ def test_defaults_and_checks(server: ViewerConfig, repo: Path) -> None:
         '[value]\ncommand = "pytest -q"\n[search]\nstrategy = "best-of-n"\nmax_nodes = 6\n'
     )
     _, defaults = request(server, "GET", "/api/launch/defaults")
-    assert defaults["agent"] == "openai"
+    assert defaults["agent"] == "local"  # the old name still loads
     assert defaults["strategy"] == "best-of-n"
     assert defaults["value"] == "pytest -q"
 
