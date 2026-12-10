@@ -101,7 +101,43 @@ python bench/run.py run --work /tmp/bench-local --agent openai --model qwen2.5-c
 python bench/run.py report --results bench/results/local/qwen2.5-coder-7b
 ```
 
-A model tag can be pulled again as different weights, and Ollama cuts prompts to its context length without an error, so each result records `model_id` (the tag plus the first 12 characters of its digest), `parameter_size`, `quantization`, `context_length` (the one the server loaded the model with) and `server_version`. A server other than Ollama leaves these empty. Keep `--jobs` at 1 on a laptop: Ollama queues the requests anyway, and episodes that wait in the queue run into the timeout.
+A model tag can be pulled again as different weights, and Ollama cuts prompts to its context length without an error, so each result records `model_id` (the tag plus the first 12 characters of its digest), `parameter_size`, `quantization`, `context_length` (the one the server loaded the model with) and `server_version`. llama.cpp's `llama-server` has no digest, so there `model_id` is the GGUF file name and its size in bytes, and the rest comes from `/props` and `/v1/models`. Other servers leave these empty. Keep `--jobs` at 1 on a laptop: Ollama queues the requests anyway, and episodes that wait in the queue run into the timeout.
+
+### Current models on llama.cpp (#84)
+
+The local results above use `qwen2.5-coder`, a late-2024 family. Issue #84 repeats the 14B-against-32B question on current models, served by llama.cpp. On one 24 GB GPU (the RTX 4090 used above), Q4 GGUF files from `unsloth` on Hugging Face:
+
+| model | file (`-hf`) | weights | runs |
+|---|---|---:|---|
+| `Qwen3.5-4B` | `unsloth/Qwen3.5-4B-GGUF:Q4_K_M` | 2.7 GB | `generated` |
+| `Qwen3.5-9B` | `unsloth/Qwen3.5-9B-GGUF:Q4_K_M` | 5.7 GB | `generated`, `best-of-n` |
+| `Qwen3.5-27B` | `unsloth/Qwen3.5-27B-GGUF:Q4_K_M` | 16.7 GB | `single` |
+| `Qwen3.8-27B` | `unsloth/Qwen3.8-27B-GGUF:UD-Q4_K_M` | 16.6 GB | `single` |
+| `Qwen4-35B-A3B` | `unsloth/Qwen4-35B-A3B-GGUF:UD-Q4_K_M` | about 20 GB | `single`, `generated` |
+
+The single attempt of a smaller model is the first attempt (`n1`) of its `generated` runs, as before. The comparison that matters is `Qwen3.5-9B` with the search against `Qwen3.5-27B` and `Qwen3.8-27B` answering once.
+
+For each model, in one terminal (inside `tmux`, so closing it does not stop the server):
+
+```bash
+llama-server -hf unsloth/Qwen3.5-9B-GGUF:Q4_K_M -c 32768 -ngl 99 -np 1 --port 8080
+```
+
+and in another:
+
+```bash
+python bench/run.py run --work ~/bench-work --agent openai --base-url http://localhost:8080/v1 \
+  --model qwen3.5-9b-q4km --tasks cron duration glob mdinline --arms generated best-of-n \
+  --nodes 5 --reps 10 --jobs 1 --results bench/results/local/qwen3.5-9b-q4km
+```
+
+Check, before the full run:
+
+- **It fits.** `nvidia-smi` while the first cell runs: the model and its context must stay on the GPU. If a 27B does not fit with `-c 32768`, add `--cache-type-k q8_0 --cache-type-v q8_0`, then try `-c 16384`, and note the context, as for the 32B above.
+- **The replies have files.** Run one cell first (`--reps 1 --tasks duration`) and look at `agent-mcts show` in its work directory. These models think before answering. If the replies run into the timeout or hold no `<File>` block, turn thinking off (`--reasoning-budget 0`, or `--chat-template-kwargs '{"enable_thinking": false}'` on builds that have it) and say so in the results.
+- **The start line names the file.** `run` prints `model <file>@<bytes> (<size>, <quant>), context <n>, llama.cpp <build>`. If it says `unknown`, the server is not the one you meant.
+
+`run` is resumable, so a stopped run continues where it left off. Each model's results then go into a measurement section here and a results PR, as for the earlier ones.
 
 ### Contest problems: a small local model with the search against a larger one
 
