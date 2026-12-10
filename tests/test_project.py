@@ -88,6 +88,25 @@ def test_config_wrong_type_names_the_key(repo: Path) -> None:
         project.load_project_config(repo)
 
 
+def test_config_misspelled_keys_are_errors_with_a_hint(repo: Path) -> None:
+    """A typo must not fall back to the default in silence."""
+    (repo / project.CONFIG_FILENAME).write_text(
+        'modle = "x"\n[value]\ncomand = "pytest"\n[serch]\nmax_nodes = 3\n'
+    )
+    with pytest.raises(project.ProjectError) as exc_info:
+        project.load_project_config(repo)
+    message = str(exc_info.value)
+    assert "modle: unknown setting (did you mean `model`?)" in message
+    assert "value.comand: unknown setting (did you mean `value.command`?)" in message
+    assert "serch: unknown setting (did you mean `search`?)" in message
+
+
+def test_config_unknown_nested_key(repo: Path) -> None:
+    (repo / project.CONFIG_FILENAME).write_text("[openai]\nbase_uri = 'http://x/v1'\n")
+    with pytest.raises(project.ProjectError, match=r"openai\.base_uri: unknown setting"):
+        project.load_project_config(repo)
+
+
 def test_latest_run_id(repo: Path) -> None:
     assert project.latest_run_id(repo) is None
     for run_id in ("20260801-120000", "20260802-090000"):

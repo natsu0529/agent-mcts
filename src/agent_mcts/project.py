@@ -2,11 +2,12 @@
 
 from __future__ import annotations
 
+import difflib
 import json
 import subprocess
 import tomllib
 from pathlib import Path
-from typing import Self
+from typing import Any, Self, cast
 
 from pydantic import BaseModel, Field, ValidationError, model_validator
 
@@ -135,10 +136,37 @@ def load_project_config(repo: Path) -> ProjectConfig:
         data = tomllib.loads(path.read_text(encoding="utf-8"))
     except tomllib.TOMLDecodeError as exc:
         raise ProjectError(f"could not parse {CONFIG_FILENAME}: {exc}") from exc
+    unknown = _unknown_keys(data, ProjectConfig)
+    if unknown:
+        raise ProjectError(f"invalid {CONFIG_FILENAME}:\n" + "\n".join(unknown))
     try:
         return ProjectConfig.model_validate(data)
     except ValidationError as exc:
         raise ProjectError(f"invalid {CONFIG_FILENAME}:\n{_format_errors(exc)}") from exc
+
+
+def _unknown_keys(data: dict[str, Any], model: type[BaseModel], prefix: str = "") -> list[str]:
+    """`  key: unknown setting` lines for keys the config does not have.
+
+    Checked here, on the file, rather than with `extra="forbid"` on the models: a
+    run's journal stores its settings too, and a journal written by an older version
+    must still load after a setting is renamed or dropped. A misspelled key in the file
+    would otherwise be ignored in silence, and the run would use the default instead.
+    """
+    lines: list[str] = []
+    fields = model.model_fields
+    for key, value in data.items():
+        name = f"{prefix}{key}"
+        field = fields.get(key)
+        if field is None:
+            close = difflib.get_close_matches(key, list(fields), n=1)
+            hint = f" (did you mean `{prefix}{close[0]}`?)" if close else ""
+            lines.append(f"  {name}: unknown setting{hint}")
+            continue
+        sub = field.annotation
+        if isinstance(value, dict) and isinstance(sub, type) and issubclass(sub, BaseModel):
+            lines.extend(_unknown_keys(cast(dict[str, Any], value), sub, prefix=f"{name}."))
+    return lines
 
 
 def _format_errors(exc: ValidationError) -> str:
