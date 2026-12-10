@@ -27,11 +27,20 @@ class Evaluation(BaseModel):
     judge_score: float | None = None  # None: no judge ran, or it produced no score
     generated_score: float | None = None  # pass ratio on generated tests (`core.generated`)
 
+    # The value command itself could not run (not found, not executable, or a Python
+    # without its test runner), as opposed to running and failing. Every attempt would
+    # score 0, so the engine stops the run at the baseline instead of searching blind.
+    command_missing: str | None = None
+
     # What the evaluation itself cost, when it spends money (an LLM judge does, and so
     # does writing the generated tests, charged to the evaluation that wrote them).
     cost_usd: float | None = 0.0  # None: the judge backend never reports dollars
     cost_known: bool = True  # False: the judge died after starting, spend is lost
     usage: TokenUsage | None = None
+
+
+class ValueCommandMissing(RuntimeError):
+    """The value command could not run on the untouched repository: nothing to search."""
 
 
 class ValueFunction(Protocol):
@@ -43,6 +52,22 @@ _FAILED = re.compile(r"(\d+)\s+failed")
 _ERRORS = re.compile(r"(\d+)\s+errors?")
 
 _DETAIL_TAIL_CHARS = 4000
+
+# Exit codes the shell itself returns: 127 command not found, 126 found but not
+# executable. A test runner never exits with them on its own.
+_SHELL_CANNOT_RUN = {126: "is not executable", 127: "was not found"}
+# `python -m pytest` in an environment without pytest: the interpreter, not the suite.
+_NO_RUNNER_MODULE = re.compile(r"(?m)^\S*python[\d.]*(?:\.exe)?: No module named (\S+)\s*$")
+
+
+def _missing_reason(returncode: int | None, output: str) -> str | None:
+    """Why the value command could not run at all, or None when it ran."""
+    if returncode in _SHELL_CANNOT_RUN:
+        return f"the command {_SHELL_CANNOT_RUN[returncode]} (exit {returncode})"
+    module = _NO_RUNNER_MODULE.search(output)
+    if module and returncode != 0:
+        return f"Python has no module `{module.group(1)}` installed"
+    return None
 
 
 def _last_int(pattern: re.Pattern[str], output: str) -> int:
@@ -136,4 +161,7 @@ class CommandValueFunction:
         detail = output[-_DETAIL_TAIL_CHARS:]
         if proc.returncode == 0:
             return Evaluation(score=1.0, detail=detail)
+        missing = _missing_reason(proc.returncode, output)
+        if missing is not None:
+            return Evaluation(score=0.0, detail=detail, command_missing=missing)
         return Evaluation(score=_pass_ratio(output), detail=detail)

@@ -286,6 +286,8 @@ class HybridValueFunction:
 
     async def evaluate(self, workdir: Path) -> Evaluation:
         tested = await self.tests.evaluate(workdir)
+        if tested.command_missing is not None:
+            return tested
         try:
             diff = await cumulative_diff(workdir, self.base_commit)
         except (OSError, RuntimeError) as exc:

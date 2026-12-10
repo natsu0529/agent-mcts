@@ -23,7 +23,7 @@ from agent_mcts.adapters.base import AdapterError, AdapterTimeout, AgentBackend
 from agent_mcts.core import journal, prompts
 from agent_mcts.core.judge import FinalSelector, SiblingRanker
 from agent_mcts.core.model import Expansion, Node, NodeStatus, TokenUsage, Tree
-from agent_mcts.core.value import Evaluation, ValueFunction
+from agent_mcts.core.value import Evaluation, ValueCommandMissing, ValueFunction
 from agent_mcts.core.worktree import GitError, WorktreeManager
 
 
@@ -299,6 +299,12 @@ class SearchEngine:
         self._record_evaluation(root, evaluation)
         self.tree.backup(root.id, evaluation.score)
         self._journal([root])
+        if evaluation.command_missing is not None:
+            # Every attempt would score 0 for the same reason, so a search would spend
+            # the whole budget on noise. Only the baseline is checked: a later attempt
+            # can break the command itself (delete a test script), and that is a bad
+            # attempt, not a broken setup.
+            raise ValueCommandMissing(evaluation.command_missing)
 
     # -- selection -----------------------------------------------------------
 

@@ -149,3 +149,28 @@ def test_junit_style_uses_the_final_total(tmp_path: Path) -> None:
 
 def test_jest_summary_still_parses(tmp_path: Path) -> None:
     assert ratio("Tests:       2 failed, 6 passed, 8 total\n", tmp_path) == pytest.approx(0.75)
+
+
+def test_command_not_found_is_flagged(tmp_path: Path) -> None:
+    result = evaluate("definitely-not-a-test-runner -q", tmp_path)
+    assert result.score == 0.0
+    assert result.command_missing == "the command was not found (exit 127)"
+
+
+def test_command_not_executable_is_flagged(tmp_path: Path) -> None:
+    script = tmp_path / "run_tests.sh"
+    script.write_text("#!/bin/sh\nexit 0\n")
+    result = evaluate("./run_tests.sh", tmp_path)
+    assert result.command_missing == "the command is not executable (exit 126)"
+
+
+def test_python_without_the_runner_is_flagged(tmp_path: Path) -> None:
+    result = evaluate("echo '/usr/bin/python3: No module named pytest' >&2; exit 1", tmp_path)
+    assert result.command_missing == "Python has no module `pytest` installed"
+
+
+def test_a_failing_suite_is_not_flagged(tmp_path: Path) -> None:
+    # A suite whose own imports fail ran: that is a failing attempt, not a broken setup.
+    output = "E   ModuleNotFoundError: No module named 'duration'\n1 error in 0.1s"
+    result = evaluate(f'echo "{output}"; exit 2', tmp_path)
+    assert result.command_missing is None
