@@ -30,6 +30,7 @@ from __future__ import annotations
 import argparse
 import hashlib
 import json
+import re
 import shutil
 import subprocess
 import sys
@@ -296,7 +297,8 @@ def resolve_local_model(model: str, base_url: str) -> dict[str, str | int | None
 
     The tag alone (`qwen2.5-coder:7b`) can be re-pulled as different weights, and the
     context length is a server setting that silently truncates prompts, so a result
-    records all of these. Asked of Ollama's native API; other servers leave them None.
+    records all of these. Asked of Ollama's native API, then of llama.cpp's
+    (`llama-server`); other servers leave them None.
     """
     root = base_url.rstrip("/").removesuffix("/v1")
 
@@ -329,7 +331,41 @@ def resolve_local_model(model: str, base_url: str) -> dict[str, str | int | None
     info["context_length"] = loaded[0].get("context_length") if loaded else None
     version = call("/api/version") or {}
     info["server_version"] = f"ollama {version['version']}" if version.get("version") else None
+    if info["model_id"] is None:
+        props = call("/props")
+        if props and props.get("model_path"):
+            info.update(_llama_cpp_model(props, call("/v1/models") or {}))
     return info
+
+
+_QUANT = re.compile(r"(?i)(?:^|[-_.])((?:I?Q\d(?:_[A-Z0-9]+)*)|BF16|F16|F32)(?=[-_.]|$)")
+
+
+def _llama_cpp_model(props: dict, models: dict) -> dict[str, str | int | None]:
+    """What `llama-server` says about the model it serves: one GGUF file per server.
+
+    There is no digest, so the model is named by its file and size in bytes, which a
+    different download of the same name would almost surely change.
+    """
+    path = str(props["model_path"])
+    name = path.replace("\\", "/").rsplit("/", 1)[-1]
+    meta: dict = {}
+    for entry in models.get("data") or []:
+        if isinstance(entry, dict) and isinstance(entry.get("meta"), dict):
+            meta = entry["meta"]
+            break
+    settings = props.get("default_generation_settings") or {}
+    n_ctx = settings.get("n_ctx") or props.get("n_ctx")
+    n_params = meta.get("n_params")
+    quant = _QUANT.search(name.removesuffix(".gguf"))
+    size = meta.get("size")
+    return {
+        "model_id": f"{name}@{size}" if size else name,
+        "parameter_size": f"{n_params / 1e9:.1f}B" if isinstance(n_params, int | float) else None,
+        "quantization": quant.group(1).upper() if quant else None,
+        "context_length": n_ctx if isinstance(n_ctx, int) else None,
+        "server_version": f"llama.cpp {props['build_info']}" if props.get("build_info") else None,
+    }
 
 
 def set_tasks(path: Path) -> None:
