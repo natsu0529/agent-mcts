@@ -68,7 +68,9 @@ ARMS = {
     # One attempt and nothing else, scored on the visible tests: a cheap way to see how
     # hard a new task is (#43). Not in the default arms, since every run's first
     # attempt already gives this.
-    "single": "judge = false\n",
+    # Generated tests off: since local models turn them on by default (#87), a single
+    # attempt would otherwise wait for three test suites it has no use for.
+    "single": "judge = false\ngenerate_tests = false\n",
     # The same budget again, split between first attempts and revisions as the search
     # goes, by a bandit over which kind has been beating the best so far (#58). Left
     # out of the default arms until it has been measured.
@@ -377,8 +379,10 @@ def set_tasks(path: Path) -> None:
 def set_results(path: Path) -> None:
     """Point results, and the suites kept next to them, at `path`."""
     global RESULTS, SUITES
-    RESULTS = path
-    SUITES = path / "suites"
+    # Absolute: the baseline arms pass the suites' path to agent-mcts, which runs in
+    # the cell's work directory, so a relative --results would point nowhere.
+    RESULTS = path.resolve()
+    SUITES = RESULTS / "suites"
 
 
 def run_cell(
