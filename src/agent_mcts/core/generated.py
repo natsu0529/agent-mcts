@@ -486,6 +486,9 @@ class GeneratedTestsValueFunction:
 
     async def evaluate(self, workdir: Path) -> Evaluation:
         tested = await self.tests.evaluate(workdir)
+        if tested.command_missing is not None:
+            # Writing suites costs minutes of model time; not for a run about to stop.
+            return tested
         suites, spend = await self._ensure_suites()
         spent = spend or WriterResult()
         runs = [await self._run_suite(workdir, s) for s in suites]

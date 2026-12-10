@@ -576,3 +576,23 @@ def test_an_attempt_file_at_the_suite_path_is_not_overwritten(
 
     assert evaluation.generated_score == 0.0
     assert own.read_text() == "def test_mine():\n    pass\n"
+
+
+def test_missing_test_runner_writes_no_suites(calc_repo: tuple[Path, str], tmp_path: Path) -> None:
+    """The run stops at the baseline anyway, so the writer's minutes are not spent."""
+    repo, head = calc_repo
+    writer = FakeWriter([reply()])
+
+    class MissingRunner:
+        async def evaluate(self, workdir: Path) -> Evaluation:
+            return Evaluation(score=0.0, detail="", command_missing="not found")
+
+    fn = GeneratedTestsValueFunction(
+        MissingRunner(),
+        SuiteWriter(writer, task="implement add", repo=repo, base_commit=head),
+        store=tmp_path / "suites",
+        command=COMMAND,
+    )
+    result = asyncio.run(fn.evaluate(repo))
+    assert result.command_missing == "not found"
+    assert writer.calls == []

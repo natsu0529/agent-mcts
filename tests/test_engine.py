@@ -16,7 +16,7 @@ from agent_mcts.adapters.base import AdapterError, AdapterTimeout, EpisodeResult
 from agent_mcts.core import journal
 from agent_mcts.core.engine import SearchConfig, SearchEngine
 from agent_mcts.core.model import NodeStatus, RunMeta, TokenUsage, Tree
-from agent_mcts.core.value import Evaluation
+from agent_mcts.core.value import Evaluation, ValueCommandMissing
 from agent_mcts.core.worktree import GitError, WorktreeManager
 
 
@@ -431,6 +431,33 @@ def test_interrupt_during_baseline_leaves_no_running_root(repo: Path) -> None:
     assert "baseline evaluation did not finish" in root.eval_detail
     # ...and the journal on disk agrees, so `show` after the process dies agrees too.
     assert journal.load(journal_path).nodes[root.id].status is NodeStatus.FAILED
+
+
+def test_value_command_that_cannot_run_stops_at_the_baseline(repo: Path) -> None:
+    """A missing test runner scores every attempt 0: stop before spending episodes."""
+
+    class MissingRunner:
+        async def evaluate(self, workdir: Path) -> Evaluation:
+            return Evaluation(
+                score=0.0,
+                detail="sh: pytest: command not found",
+                command_missing="the command was not found (exit 127)",
+            )
+
+    backend = FakeBackend()
+    engine = SearchEngine(
+        tree=Tree(RunMeta(run_id="r1", task="t", repo_root=str(repo))),
+        adapter=backend,
+        value_fn=MissingRunner(),
+        worktrees=WorktreeManager(repo, "r1"),
+        journal_path=repo / ".agent-mcts" / "runs" / "r1" / "tree.jsonl",
+        config=SearchConfig(max_nodes=3, root_width=3),
+    )
+    with pytest.raises(ValueCommandMissing, match="not found"):
+        asyncio.run(engine.run())
+    assert backend.calls == []
+    root = engine.tree.root
+    assert root is not None and "command not found" in root.eval_detail
 
 
 def test_snapshot_commit_failure_keeps_the_worktree(repo: Path) -> None:

@@ -39,7 +39,7 @@ from agent_mcts.core.judge import (
     SiblingRanker,
 )
 from agent_mcts.core.model import Expansion, Node, NodeStatus, RunMeta, Tree
-from agent_mcts.core.value import CommandValueFunction, ValueFunction
+from agent_mcts.core.value import CommandValueFunction, ValueCommandMissing, ValueFunction
 from agent_mcts.core.worktree import GitError, WorktreeManager
 
 app = typer.Typer(
@@ -441,6 +441,20 @@ def _search_and_report(engine: SearchEngine, *, cfg: project.ProjectConfig, judg
     try:
         with view:
             asyncio.run(engine.run())
+    except ValueCommandMissing as exc:
+        root = tree.root
+        output = (root.eval_detail or "").strip() if root is not None else ""
+        if output:
+            console.print("\n" + output[-1500:], markup=False, highlight=False)
+        console.print(
+            f"[red]error:[/] the value command could not run on the untouched repository: "
+            f"{exc}.\n  command: [bold]{cfg.value.command}[/]\n"
+            "  Every attempt would score 0, so no episode was started. Install the test "
+            "runner, or set [bold]command[/] under [bold]\\[value][/] in .agent-mcts.toml "
+            "(for example `uv run --with pytest pytest -q`).",
+            highlight=False,
+        )
+        raise typer.Exit(code=1) from None
     except KeyboardInterrupt:
         console.print(
             "\n[yellow]Interrupted[/] — the partial tree is saved and usable. "
