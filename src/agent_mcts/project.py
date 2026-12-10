@@ -72,8 +72,13 @@ class ValueConfig(BaseModel):
         return self
 
 
+DEFAULT_AGENT_TIMEOUT_S = 600.0
+
+
 class ClaudeConfig(BaseModel):
-    timeout_s: float = Field(default=600.0, gt=0)
+    # Before 1.0 the episode timeout of every agent lived here; `agent_timeout_s` at the
+    # top level replaces it, and this is still read when that is not set.
+    timeout_s: float | None = Field(default=None, gt=0)
     allowed_tools: list[str] = Field(default_factory=list)
 
 
@@ -118,10 +123,21 @@ class ProjectConfig(BaseModel):
 
     agent: str = "local"
     model: str | None = None
+    agent_timeout_s: float | None = Field(default=None, gt=0)  # per episode, any agent
     claude: ClaudeConfig = Field(default_factory=ClaudeConfig)
     openai: OpenAIConfig = Field(default_factory=OpenAIConfig)
     value: ValueConfig = Field(default_factory=ValueConfig)
     search: SearchConfig = Field(default_factory=SearchConfig)
+
+    @property
+    def episode_timeout_s(self) -> float:
+        """The wall-clock limit of one agent episode: the top-level setting, else the
+        pre-1.0 `[claude] timeout_s`, else 600 seconds."""
+        if self.agent_timeout_s is not None:
+            return self.agent_timeout_s
+        if self.claude.timeout_s is not None:
+            return self.claude.timeout_s
+        return DEFAULT_AGENT_TIMEOUT_S
 
     @model_validator(mode="after")
     def _canonical_agents(self) -> Self:

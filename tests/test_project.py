@@ -57,7 +57,7 @@ def test_config_file_overrides(repo: Path) -> None:
     )
     cfg = project.load_project_config(repo)
     assert cfg.model == "haiku"
-    assert cfg.claude.timeout_s == pytest.approx(1200.0)
+    assert cfg.episode_timeout_s == pytest.approx(1200.0)  # the pre-1.0 place still works
     assert cfg.claude.allowed_tools == ["Bash(go test *)"]
     assert cfg.value.command == "pytest -q"
     assert cfg.search.max_nodes == 5
@@ -137,3 +137,9 @@ def test_openai_is_an_alias_of_local(repo: Path) -> None:
 def test_generated_tests_by_default(agent: str, command: str, judge: bool, expected: bool) -> None:
     value = project.ValueConfig(command=command, judge=judge)
     assert project.generate_tests_by_default(agent, value) is expected
+
+
+def test_agent_timeout_defaults_and_wins_over_the_claude_table(repo: Path) -> None:
+    assert project.load_project_config(repo).episode_timeout_s == pytest.approx(600.0)
+    (repo / project.CONFIG_FILENAME).write_text("agent_timeout_s = 900\n[claude]\ntimeout_s = 90\n")
+    assert project.load_project_config(repo).episode_timeout_s == pytest.approx(900.0)

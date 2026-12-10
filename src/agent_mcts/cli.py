@@ -218,7 +218,7 @@ def run(
         )
     cfg.value.command = value_command
 
-    timeout_s = agent_timeout if agent_timeout is not None else cfg.claude.timeout_s
+    timeout_s = agent_timeout if agent_timeout is not None else cfg.episode_timeout_s
     if timeout_s <= 0:
         _fail("--agent-timeout must be greater than zero")
     agent_name = project.canonical_agent(agent or cfg.agent)
@@ -578,7 +578,7 @@ def resume(
     except ValidationError as exc:
         _fail(f"run {meta.run_id} has unreadable saved settings: {exc}")
     cfg.model = saved.get("model", cfg.model)
-    timeout_s = float(saved.get("timeout_s", cfg.claude.timeout_s))
+    timeout_s = float(saved.get("timeout_s", cfg.episode_timeout_s))
     if not saved:
         console.print(
             "[yellow]warning:[/] this run predates saved settings; continuing with the "

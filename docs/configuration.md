@@ -5,9 +5,9 @@ Everything is optional except, for a local model, the model. `.agent-mcts.toml`:
 ```toml
 agent = "local"                   # the default (see "Local models"); or "claude", or "codex"
 model = "qwen2.5-coder:7b"        # required for local; optional override for the CLI agents
+agent_timeout_s = 600             # wall-clock limit for each agent episode, any agent
 
 [claude]
-timeout_s = 1200                  # wall-clock limit for each agent episode
 allowed_tools = ["Bash(go test *)"] # optional additional headless permissions
 
 [openai]                          # only for agent = "local": the OpenAI-compatible endpoint
@@ -59,7 +59,7 @@ CLI flags (`--agent`, `-n`, `--max-cost`, `--value`, `--model`, `--agent-timeout
 
 ## Stability
 
-From 1.0, the commands, their flags, and the settings in the example above (except the ones marked experimental) keep their names and meaning until 2.0. A setting that is renamed keeps working under its old name, as `openai` does for `local`. The experimental `[search]` settings (`backup`, `selection`, the depth terms, `give_up_after`, `widen`, `sibling_weight`) are research knobs: they may change or be removed in any release, and the release notes will say so.
+From 1.0, the commands, their flags, and the settings in the example above (except the ones marked experimental) keep their names and meaning until 2.0. A setting that is renamed keeps working under its old name, as `openai` does for `local` and `[claude] timeout_s` does for `agent_timeout_s`. The experimental `[search]` settings (`backup`, `selection`, the depth terms, `give_up_after`, `widen`, `sibling_weight`) are research knobs: they may change or be removed in any release, and the release notes will say so.
 
 ## LLM judge
 
