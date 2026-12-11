@@ -113,7 +113,7 @@ The local results above use `qwen2.5-coder`, a late-2024 family. Issue #84 repea
 | `Qwen3.5-9B` | `unsloth/Qwen3.5-9B-GGUF:Q4_K_M` | 5.7 GB | `generated`, `best-of-n` |
 | `Qwen3.5-27B` | `unsloth/Qwen3.5-27B-GGUF:Q4_K_M` | 16.7 GB | `single` |
 | `Qwen3.8-27B` | `unsloth/Qwen3.8-27B-GGUF:UD-Q4_K_M` | 16.6 GB | `single` |
-| `Qwen4-35B-A3B` | `unsloth/Qwen4-35B-A3B-GGUF:UD-Q4_K_M` | about 20 GB | `single`, `generated` |
+| `Qwen4-35B-A3B` | `unsloth/Qwen4-35B-A3B-GGUF:UD-Q4_K_M` | 35.2 GB, does not fit | skipped |
 
 The single attempt of a smaller model is the first attempt (`n1`) of its `generated` runs, as before. The comparison that matters is `Qwen3.5-9B` with the search against `Qwen3.5-27B` and `Qwen3.8-27B` answering once.
 
@@ -194,6 +194,38 @@ python bench/lcb.py report bench/results/lcb/*
 `results/` holds one JSON file per run and `REPORT.md`, the output of `report` for each
 measurement. Runs on local models are in `results/local/<model>/`, each with its own
 `REPORT.md`.
+
+### Eleventh measurement: current models on llama.cpp
+
+2026-12-11 and 12, issue #84, runs in #90, results in #92. RTX 4090 (24 GB, WSL2), llama.cpp build `b1-758aae5`, Q4 GGUF files from `unsloth` loaded with `-m`, `-c 32768`, f16 KV cache, thinking off (`--reasoning-budget 0`). Every model used the sampling its model card gives for thinking off: `--temp 0.7 --top-p 0.8 --top-k 20 --min-p 0 --presence-penalty 1.5 --repeat-penalty 1.0`. Four tasks, five episodes, 10 runs per task, 40 per row.
+
+| model | how it answers | cron | duration | glob | mdinline | all 40 | min per run |
+|---|---|---:|---:|---:|---:|---:|---:|
+| `Qwen3.5-4B` | first attempt (`n1` of `generated`) | 12% | 17% | 20% | 10% | 15% | |
+| `Qwen3.5-4B` | search (`generated`) | 29% | 38% | 40% | 20% | **32%** | 6.5 |
+| `Qwen3.5-9B` | first attempt (`n1` of `generated`) | 29% | 37% | 44% | 5% | 29% | |
+| `Qwen3.5-9B` | search (`generated`) | 42% | 47% | 65% | 17% | **43%** | 8.0 |
+| `Qwen3.5-9B` | best-of-5 (`best-of-n`) | 38% | 53% | 60% | 20% | **43%** | 6.7 |
+| `Qwen3.8-27B` | once (`single`) | 86% | 53% | 42% | 13% | 49% | 3.6 |
+| `Qwen3.5-27B` | once (`single`) | 93% | 68% | 89% | 30% | **70%** | 3.3 |
+
+Differences over the 40 runs (95% Welch interval):
+
+| | difference |
+|---|---|
+| `Qwen3.5-27B` once − `Qwen3.5-9B` search | +26.9 pt (+15.7 to +38.2) |
+| `Qwen3.8-27B` once − `Qwen3.5-9B` search | +5.9 pt (−7.9 to +19.7) |
+| `Qwen3.5-9B` search − `Qwen3.5-9B` best-of-5 | −0.1 pt (−5.1 to +5.0) |
+| `Qwen3.5-4B` search − `Qwen3.5-9B` once | +2.7 pt (−6.1 to +11.4) |
+
+- **The 14B-against-32B result does not carry over.** On `qwen2.5-coder` the 32B answering once scored no higher than the 14B's first attempt, so the search could pass it. Here `Qwen3.5-27B` answering once is far ahead of `Qwen3.5-9B` with the search, and faster.
+- **The search still lifts each model.** Against its own first attempt: the 4B 28 runs better, 8 the same, 4 worse; the 9B 23, 13 and 4.
+- **`Qwen3.8-27B` is the weaker 27B here.** 7 of its 40 replies held no usable `<File>` block and scored 0.
+- **The test writer was cut off often.** Replies are capped at `generate_max_tokens = 8192` and a cut reply is not used: 77 of 120 for the 9B, 52 of 120 for the 4B. They were long suites, not loops. A first full 9B run with llama.cpp's default sampling lost fewer (49 of 120) and its search reached 48%, still 21.5 pt (+10.3 to +32.7) below the 27B; it is kept in `results/local/qwen3.5-9b-q4km-default-sampling/`.
+- **`Qwen4-35B-A3B` was skipped:** its `UD-Q4_K_M` files are 35.2 GB.
+- **The 4B's runs hit an out-of-memory stop** once, from a generated test on its brace expansion; the cell was rerun with the bench processes capped at 32 GB. Details in its `REPORT.md`.
+
+VRAM with one request: 4B 5.0 GB, 9B 7.2 GB, `Qwen3.5-27B` 18.8 GB, `Qwen3.8-27B` 18.3 GB. Per-model reports: [4B](results/local/qwen3.5-4b-q4km/REPORT.md), [9B](results/local/qwen3.5-9b-q4km/REPORT.md), [Qwen3.5-27B](results/local/qwen3.5-27b-q4km/REPORT.md), [Qwen3.8-27B](results/local/qwen3.8-27b-q4km/REPORT.md).
 
 ### Tenth measurement: a 14B with the search against a 32B
 
