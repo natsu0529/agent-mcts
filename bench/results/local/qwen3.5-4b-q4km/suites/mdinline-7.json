@@ -1,0 +1,8 @@
+{
+  "suites": [],
+  "errors": [
+    "test writer's file does not compile: unterminated string literal (detected at line 236) (test_agent_mcts_generated_1.py, line 236)",
+    "test writer reply had no code block",
+    "test writer reply had no code block"
+  ]
+}
