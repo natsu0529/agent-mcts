@@ -4,7 +4,7 @@ Everything is optional except, for a local model, the model. `.agent-mcts.toml`:
 
 ```toml
 agent = "local"                   # the default (see "Local models"); or "claude", or "codex"
-model = "qwen2.5-coder:7b"        # required for local; optional override for the CLI agents
+model = "qwen3.5-9b"              # required for local; optional override for the CLI agents
 agent_timeout_s = 600             # wall-clock limit for each agent episode, any agent
 
 [claude]
@@ -102,9 +102,12 @@ On a vague bug report the judge is the safer choice: there the generated tests c
 `agent = "local"`, the default, drives any OpenAI-compatible chat endpoint: Ollama, llama.cpp's `llama-server`, vLLM, LM Studio. It is meant for local models, where a single attempt leaves the most room to improve and extra attempts cost nothing but time.
 
 ```bash
-ollama pull qwen2.5-coder:7b
-agent-mcts run "fix the failing date parser test" --model qwen2.5-coder:7b
+llama-server -hf unsloth/Qwen3.5-9B-GGUF:Q4_K_M -c 32768 -ngl 99 --port 11434 \
+  --reasoning-budget 0 --temp 0.7 --top-p 0.8 --top-k 20 --min-p 0 --presence-penalty 1.5
+agent-mcts run "fix the failing date parser test" --model qwen3.5-9b
 ```
+
+`--port 11434` is the default `base_url`'s port (Ollama's); on another port set `[openai] base_url`. With Ollama, `ollama pull <model>` and pass its tag as `--model`.
 
 It works differently from the CLI agents, because small models are unreliable at driving file-editing tools:
 
@@ -121,7 +124,7 @@ For a server on another machine, set `base_url`; for one that wants a key, put t
 
 Before 1.0 this agent was called `openai`; that name still works, in the file and in `--agent`, and runs recorded under it resume as before.
 
-**Which strategy.** Keep `generate_tests` on (the default here): on `qwen2.5-coder` 7B and 14B, picking among attempts by generated tests is what raised the score. How the attempts are spent mattered less. The default tree search and best-of-N (`strategy = "best-of-n"` or `--strategy best-of-n`, every attempt a fresh one) scored within noise of each other, and both beat revising one attempt in a line ([bench](../bench/README.md#ninth-measurement-a-14b-local-model)). The tree shows how each revision fared; best-of-N can run every attempt at once with `-j`, if the server serves requests in parallel (`OLLAMA_NUM_PARALLEL`, llama.cpp `-np`, vLLM).
+**Which strategy.** Keep `generate_tests` on (the default here): on `Qwen3.5` 4B and 9B and on `qwen2.5-coder` 7B and 14B, picking among attempts by generated tests is what raised the score. How the attempts are spent mattered less. The default tree search and best-of-N (`strategy = "best-of-n"` or `--strategy best-of-n`, every attempt a fresh one) scored within noise of each other, and both beat revising one attempt in a line ([bench](../bench/README.md#ninth-measurement-a-14b-local-model)). The tree shows how each revision fared; best-of-N can run every attempt at once with `-j`, if the server serves requests in parallel (`OLLAMA_NUM_PARALLEL`, llama.cpp `-np`, vLLM).
 
 **Watching it.** `agent-mcts ui` shows the runs in the browser, live, and can start, stop and apply them (`--read-only` turns that off). When the model runs on another machine, start the viewer there with `--no-browser` and forward its port over SSH (`ssh -L 8765:127.0.0.1:8765 <gpu-host>`).
 

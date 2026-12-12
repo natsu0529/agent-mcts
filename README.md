@@ -10,30 +10,37 @@ A small local model rarely gets a task right on its first try. agent-mcts runs i
 
 ```bash
 uv tool install agent-mcts
-ollama pull qwen2.5-coder:7b
-cd your-project
+llama-server -hf unsloth/Qwen3.5-9B-GGUF:Q4_K_M -c 32768 -ngl 99 --port 11434 \
+  --reasoning-budget 0 --temp 0.7 --top-p 0.8 --top-k 20 --min-p 0 --presence-penalty 1.5
+cd your-project                   # in another terminal
 agent-mcts ui                     # New run → watch the tree grow → Apply… the answer
 ```
 
-The same from a terminal: `agent-mcts run --model qwen2.5-coder:7b "fix the date parser"`, then `agent-mcts apply` to stage the chosen attempt for you to review and commit.
+The same from a terminal: `agent-mcts run --model qwen3.5-9b "fix the date parser"`, then `agent-mcts apply` to stage the chosen attempt for you to review and commit.
 
 It drives Claude Code the same way with `--agent claude` (measured with `haiku`), and ships a Codex CLI adapter tested so far only against a fake `codex` binary ([Supported agents](#supported-agents)).
 
-> **Status: v0.6, beta.** Ready to use: the whole loop (start a search, watch the tree, apply the answer) works from the browser or the terminal, with local models on Ollama and with Claude Code. Settings may still change before 1.0. Built in the open; star the repo to follow along, or [jump in](#contributing).
+> **Status: v0.6, beta.** Ready to use: the whole loop (start a search, watch the tree, apply the answer) works from the browser or the terminal, with local models on llama.cpp or Ollama and with Claude Code. Settings may still change before 1.0. Built in the open; star the repo to follow along, or [jump in](#contributing).
 
 ## Local models in five minutes
 
-With [Ollama](https://ollama.com) installed:
+With [llama.cpp](https://github.com/ggml-org/llama.cpp) installed (`brew install llama.cpp`, or a release build), serve a model as in the measurements:
 
 ```bash
-ollama pull qwen2.5-coder:7b
-OLLAMA_CONTEXT_LENGTH=32768 ollama serve     # Ollama's default context is too short for most repositories
+llama-server -hf unsloth/Qwen3.5-9B-GGUF:Q4_K_M -c 32768 -ngl 99 --port 11434 \
+  --reasoning-budget 0 --temp 0.7 --top-p 0.8 --top-k 20 --min-p 0 --presence-penalty 1.5
 ```
+
+- **Port 11434** is where agent-mcts looks by default (Ollama's port). On another port, set `base_url` under `[openai]`, for example `"http://localhost:8080/v1"`.
+- **Thinking off and the model card's sampling** are what the measurements used. With thinking on, the test writer ran out of tokens.
+- **Which model:** `Qwen3.5-4B` needs about 5 GB of VRAM, `Qwen3.5-9B` about 7 GB, at a 32k context. If `Qwen3.5-27B` fits (about 19 GB), it answering once scored above the 9B with the search; the search on the 27B has not been measured yet.
+
+With [Ollama](https://ollama.com) instead, pull a model and raise its context: `OLLAMA_CONTEXT_LENGTH=32768 ollama serve` (its default is too short for most repositories, and it cuts prompts without an error). The Ollama measurements used `qwen2.5-coder`.
 
 In your project, put the settings in `.agent-mcts.toml` so `agent-mcts run "<task>"` is all you type:
 
 ```toml
-model = "qwen2.5-coder:7b"   # agent = "local" is the default: Ollama, llama.cpp, vLLM, ...
+model = "qwen3.5-9b"         # agent = "local" is the default: llama.cpp, Ollama, vLLM, ...
 
 [value]
 command = "pytest -q"        # your test command; generated tests are on by default for local models
@@ -242,7 +249,7 @@ With a local model, `.agent-mcts.toml` needs only the model; everything else has
 
 ```toml
 agent = "local"                   # the default; or "claude", or "codex"
-model = "qwen2.5-coder:7b"
+model = "qwen3.5-9b"
 
 [value]
 command = "pytest tests/ -x -q"   # exit code + pass ratio → score in [0, 1]
@@ -270,8 +277,8 @@ Search hyperparameters are first-class: this is built by an MCTS researcher and 
 - [x] **v0.4** — generated-tests value fn (`--generate-tests`), hidden-test benchmark in `bench/`
 - [x] **v0.5** — local models: an OpenAI-compatible adapter for Ollama, llama.cpp and vLLM ([#50](https://github.com/natsu0529/agent-mcts/issues/50)) and a benchmark on a 7B and a 14B model; adaptive widening ([#58](https://github.com/natsu0529/agent-mcts/issues/58)); `agent-mcts ui`, a read-only page that follows the search live ([#59](https://github.com/natsu0529/agent-mcts/issues/59)). The answer to "does search beat best-of-N at the same budget?": on these models the two are level, and picking among attempts by generated tests is what helps ([On local models](#on-local-models))
 - [x] **v0.6** — the whole loop in the browser: `agent-mcts ui` starts and stops runs, with the tree search or best-of-N as a choice (`strategy`, [#66](https://github.com/natsu0529/agent-mcts/issues/66)), and applies the answer ([#59](https://github.com/natsu0529/agent-mcts/issues/59)); a token cap on local test writers ([#65](https://github.com/natsu0529/agent-mcts/issues/65)); contest benchmarks (LiveCodeBench, recent AtCoder problems) and a 14B with the search against a 32B on one 24 GB GPU ([A 14B with the search against a 32B](#a-14b-with-the-search-against-a-32b))
-- [ ] **v0.7** — harder tasks ([#43](https://github.com/natsu0529/agent-mcts/issues/43)) and an adaptive stop rule ([#38](https://github.com/natsu0529/agent-mcts/issues/38)) to find where revisions pay
-- [ ] **Later** — Kimi CLI ([#2](https://github.com/natsu0529/agent-mcts/issues/2)) and Gemini CLI ([#3](https://github.com/natsu0529/agent-mcts/issues/3)) adapters, in-agent activation (`/tree` inside Claude Code via MCP), benchmark mode (same task, N agents, compare trees)
+- [ ] **v1.0** — stable settings: the local agent as the default, `agent_timeout_s`, unknown config keys rejected, a clear stop when the test command cannot run; measured on current models (`Qwen3.5` on llama.cpp, [#84](https://github.com/natsu0529/agent-mcts/issues/84)): the search lifts a model about one size up, and a much bigger model answering once beats it ([Current models](#current-models-on-one-24-gb-gpu))
+- [ ] **Later** — the search on a 27B and a higher test-writer cap; harder tasks ([#43](https://github.com/natsu0529/agent-mcts/issues/43)) and an adaptive stop rule ([#38](https://github.com/natsu0529/agent-mcts/issues/38)) to find where revisions pay; Kimi CLI ([#2](https://github.com/natsu0529/agent-mcts/issues/2)) and Gemini CLI ([#3](https://github.com/natsu0529/agent-mcts/issues/3)) adapters, in-agent activation (`/tree` inside Claude Code via MCP), benchmark mode (same task, N agents, compare trees)
 
 ## Contributing
 
