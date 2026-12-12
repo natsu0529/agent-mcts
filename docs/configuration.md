@@ -102,12 +102,12 @@ On a vague bug report the judge is the safer choice: there the generated tests c
 `agent = "local"`, the default, drives any OpenAI-compatible chat endpoint: Ollama, llama.cpp's `llama-server`, vLLM, LM Studio. It is meant for local models, where a single attempt leaves the most room to improve and extra attempts cost nothing but time.
 
 ```bash
-llama-server -hf unsloth/Qwen3.5-9B-GGUF:Q4_K_M -c 32768 -ngl 99 --port 11434 \
+llama-server -hf unsloth/Qwen3.5-9B-GGUF:Q4_K_M --no-mmproj -c 32768 -ngl 99 --port 11434 \
   --reasoning-budget 0 --temp 0.7 --top-p 0.8 --top-k 20 --min-p 0 --presence-penalty 1.5
 agent-mcts run "fix the failing date parser test" --model qwen3.5-9b
 ```
 
-`--port 11434` is the default `base_url`'s port (Ollama's); on another port set `[openai] base_url`. With Ollama, `ollama pull <model>` and pass its tag as `--model`.
+`--port 11434` is the default `base_url`'s port (Ollama's). If Ollama is running it holds that port, so quit it or serve on another port and set `[openai] base_url`. `--no-mmproj` skips the image encoder, which coding tasks do not use. With Ollama, `ollama pull <model>` and pass its tag as `--model`.
 
 It works differently from the CLI agents, because small models are unreliable at driving file-editing tools:
 
