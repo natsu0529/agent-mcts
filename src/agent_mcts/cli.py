@@ -5,6 +5,7 @@ from __future__ import annotations
 import asyncio
 import json
 import subprocess
+from collections import Counter
 from dataclasses import dataclass
 from datetime import datetime
 from pathlib import Path
@@ -491,6 +492,8 @@ def _search_and_report(engine: SearchEngine, *, cfg: project.ProjectConfig, judg
     _print_selection(tree)
     _warn_if_baseline_outscored(tree)
     best = tree.best()
+    if _report_failed_attempts(tree):
+        return
     if best is None or best.parent_id is None:
         console.print("No attempt beat the baseline. Inspect with: [bold]agent-mcts show[/]")
     else:
@@ -498,6 +501,42 @@ def _search_and_report(engine: SearchEngine, *, cfg: project.ProjectConfig, judg
         summary = best.summary.splitlines()[0][:80] if best.summary else ""
         console.print(f"Best: [bold]{best.id}[/] reward={reward:.2f} {summary}")
         console.print("Next: [bold]agent-mcts show[/] · [bold]agent-mcts apply[/]")
+
+
+def _report_failed_attempts(tree: Tree) -> bool:
+    """Say so when every attempt failed, quoting why; True if it did.
+
+    An agent that cannot run at all (a model the account may not use, a CLI that is
+    not logged in) fails every episode the same way. "No attempt beat the baseline"
+    would then send the user looking at the tree for a reason that is in each node's
+    detail, so print the reason here.
+    """
+    attempts = [n for n in tree.nodes.values() if n.parent_id is not None]
+    if not attempts or any(n.status is not NodeStatus.FAILED for n in attempts):
+        return False
+    if any(n.eval_detail.startswith("interrupted:") for n in attempts):
+        return False  # Ctrl-C already said what happened
+    reasons = Counter(n.eval_detail.strip() for n in attempts if n.eval_detail.strip())
+    failed = "the only attempt" if len(attempts) == 1 else f"all {len(attempts)} attempts"
+    console.print(
+        f"[red]error:[/] {failed} failed, so there is no answer to apply.",
+        highlight=False,
+    )
+    if reasons:
+        reason, count = reasons.most_common(1)[0]
+        shown = reason if len(reason) <= 600 else reason[:600] + "…"
+        which = (
+            "It"
+            if len(attempts) == 1
+            else ("Every one" if count == len(attempts) else f"{count} of them")
+        )
+        console.print(f"  {which} failed with:\n  {escape(shown)}", highlight=False)
+    console.print(
+        "  Check that the agent runs on its own with the same model and login, then run "
+        "again. Inspect with: [bold]agent-mcts show[/]",
+        highlight=False,
+    )
+    return True
 
 
 def _warn_if_baseline_outscored(tree: Tree) -> None:
