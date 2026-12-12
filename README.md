@@ -10,7 +10,7 @@ A small local model rarely gets a task right on its first try. agent-mcts runs i
 
 ```bash
 uv tool install agent-mcts
-llama-server -hf unsloth/Qwen3.5-9B-GGUF:Q4_K_M -c 32768 -ngl 99 --port 11434 \
+llama-server -hf unsloth/Qwen3.5-9B-GGUF:Q4_K_M --no-mmproj -c 32768 -ngl 99 --port 11434 \
   --reasoning-budget 0 --temp 0.7 --top-p 0.8 --top-k 20 --min-p 0 --presence-penalty 1.5
 cd your-project                   # in another terminal
 agent-mcts ui                     # New run → watch the tree grow → Apply… the answer
@@ -27,13 +27,15 @@ It drives Claude Code the same way with `--agent claude` (measured with `haiku`)
 With [llama.cpp](https://github.com/ggml-org/llama.cpp) installed (`brew install llama.cpp`, or a release build), serve a model as in the measurements:
 
 ```bash
-llama-server -hf unsloth/Qwen3.5-9B-GGUF:Q4_K_M -c 32768 -ngl 99 --port 11434 \
+llama-server -hf unsloth/Qwen3.5-9B-GGUF:Q4_K_M --no-mmproj -c 32768 -ngl 99 --port 11434 \
   --reasoning-budget 0 --temp 0.7 --top-p 0.8 --top-k 20 --min-p 0 --presence-penalty 1.5
 ```
 
-- **Port 11434** is where agent-mcts looks by default (Ollama's port). On another port, set `base_url` under `[openai]`, for example `"http://localhost:8080/v1"`.
+- **Port 11434** is where agent-mcts looks by default (Ollama's port). If Ollama is running, it already holds that port and `llama-server` will not start: quit Ollama, or serve on another port (`--port 8080`) and set `base_url = "http://localhost:8080/v1"` under `[openai]`.
+- **`--no-mmproj`** skips the model's image encoder (about 0.9 GB), which a coding task does not use.
 - **Thinking off and the model card's sampling** are what the measurements used. With thinking on, the test writer ran out of tokens.
 - **Which model:** `Qwen3.5-4B` needs about 5 GB of VRAM, `Qwen3.5-9B` about 7 GB, at a 32k context. If `Qwen3.5-27B` fits (about 19 GB), it answering once scored above the 9B with the search; the search on the 27B has not been measured yet.
+- **On a Mac or a small GPU, expect minutes per attempt.** On an M5 with 24 GB, the 9B wrote about 11 tokens a second, and a five-attempt run took over half an hour. None of its three test writers finished (two ran into their 15-minute limit), so that run was scored on the visible tests alone (`agent-mcts show n0` says when that happens). Start with the 4B there, or raise `generate_timeout_s` under `[value]`.
 
 With [Ollama](https://ollama.com) instead, pull a model and raise its context: `OLLAMA_CONTEXT_LENGTH=32768 ollama serve` (its default is too short for most repositories, and it cuts prompts without an error). The Ollama measurements used `qwen2.5-coder`.
 
