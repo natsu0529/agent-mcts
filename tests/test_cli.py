@@ -723,3 +723,36 @@ def test_run_rejects_an_unknown_strategy(project_repo: Path) -> None:
     )
     assert result.exit_code != 0
     assert "--strategy" in result.output
+
+
+class FakeRefusedAdapter(FakeAdapter):
+    """An agent whose every episode is refused, as Codex refuses a model the account
+    may not use."""
+
+    async def run_episode(
+        self, prompt: str, workdir: Path, *, resume_session: str | None = None
+    ) -> EpisodeResult:
+        FakeAdapter.calls += 1
+        return EpisodeResult(
+            session_id=f"s{FakeAdapter.calls}",
+            summary="The 'big-model' model is not supported with this account.",
+            cost_usd=0.0,
+            is_error=True,
+        )
+
+
+def test_every_attempt_failing_says_why(
+    project_repo: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.setattr(cli, "ClaudeCodeAdapter", FakeRefusedAdapter)
+    flat = " ".join(do_run(["-n", "2"]).split())
+    assert "all 2 attempts failed" in flat
+    assert "Every one failed with:" in flat
+    assert "'big-model' model is not supported" in flat
+    assert "No attempt beat the baseline" not in flat
+
+
+def test_a_succeeding_attempt_gives_no_failure_report(project_repo: Path) -> None:
+    flat = " ".join(do_run(["-n", "1"]).split())
+    assert "attempts failed" not in flat
+    assert "the only attempt failed" not in flat

@@ -18,7 +18,7 @@ agent-mcts ui                     # New run → watch the tree grow → Apply…
 
 The same from a terminal: `agent-mcts run --model qwen3.5-9b "fix the date parser"`, then `agent-mcts apply` to stage the chosen attempt for you to review and commit.
 
-It drives Claude Code the same way with `--agent claude` (measured with `haiku`), and ships a Codex CLI adapter tested so far only against a fake `codex` binary ([Supported agents](#supported-agents)).
+It drives Claude Code the same way with `--agent claude` (measured with `haiku`), and Codex CLI with `--agent codex` (checked end to end with codex-cli 0.153.4, not benchmarked; [Supported agents](#supported-agents)).
 
 > **Status: v0.6, beta.** Ready to use: the whole loop (start a search, watch the tree, apply the answer) works from the browser or the terminal, with local models on llama.cpp or Ollama and with Claude Code. Settings may still change before 1.0. Built in the open; star the repo to follow along, or [jump in](#contributing).
 
@@ -169,7 +169,7 @@ Coding agents and models answer in a **single linear pass**: act, observe, retry
 Research shows search over attempts helps: [SWE-Search (ICLR 2025)](https://arxiv.org/abs/2410.20285) reported a ~23% relative improvement on SWE-bench by adding MCTS on top of software agents. But that result lives in a research framework; agent-mcts brings it to the model and agent you already use:
 
 - **Attempts scored by tests, not by guesswork.** Every attempt runs your test command; with `--generate-tests` an agent first writes extra tests from the task, so attempts can be told apart even when your suite is thin. Failing tests are fed into the next revision.
-- **Bring your own model or agent.** Any OpenAI-compatible endpoint (Ollama, llama.cpp, vLLM, LM Studio), or an agent CLI in headless mode (`claude -p`; `codex exec`, untested against the real CLI). The search engine never knows which one it drives.
+- **Bring your own model or agent.** Any OpenAI-compatible endpoint (Ollama, llama.cpp, vLLM, LM Studio), or an agent CLI in headless mode (`claude -p`, `codex exec`). The search engine never knows which one it drives.
 - **Real MCTS.** UCT selection, expansion, evaluation, backup. On the measurements so far the tree scores level with best-of-N at the same budget ([Does it help?](#does-it-help)); both are a setting away.
 - **State you can trust.** Every attempt is an isolated `git worktree` on its own branch. Your working tree is never touched until *you* apply a result.
 - **Browser or terminal.** Watch the tree grow in `agent-mcts ui` or in your terminal. 100% Python, no Node build, no extra dependencies.
@@ -182,7 +182,7 @@ Research shows search over attempts helps: [SWE-Search (ICLR 2025)](https://arxi
 uv tool install agent-mcts
 cd your-project
 agent-mcts run "fix the flaky test in tests/test_auth.py"
-agent-mcts run --agent codex "fix the flaky test in tests/test_auth.py"   # untested with the real Codex CLI
+agent-mcts run --agent codex "fix the flaky test in tests/test_auth.py"
 ```
 
 The run auto-detects your installed agent and your test command, then shows the plan before spending anything:
@@ -238,7 +238,7 @@ agent-mcts ui          # the same in the browser, and start, stop and apply runs
 | Agent | Headless | Session fork | Status |
 |---|---|---|---|
 | Claude Code | `claude -p` | native (`--fork-session`) | ✅ v0.1, verified |
-| Codex CLI | `codex exec --json` | context injection | v0.2, tested only against a fake `codex` binary |
+| Codex CLI | `codex exec --json` | context injection | v0.2; checked end to end with codex-cli 0.153.4 (first attempts, revisions, `apply`), not benchmarked. With a ChatGPT login, pass a `--model` your plan includes |
 | Local models (Ollama, llama.cpp, vLLM, ...) | OpenAI-compatible `/v1/chat/completions` | conversation copied in memory | ✅ v0.5, measured on llama.cpp with `Qwen3.5` 4B, 9B and 27B and on Ollama with `qwen2.5-coder` 7B, 14B and 32B ([setup](docs/configuration.md#local-models)) |
 | Kimi CLI | `kimi -p` | context injection | planned |
 | Gemini CLI, OpenCode, ... | | | [adapter PRs welcome!](#contributing) |
