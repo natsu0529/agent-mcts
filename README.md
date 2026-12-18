@@ -1,5 +1,7 @@
 # agent-mcts 🌳
 
+[![Spark](https://spark.entire.vc/badges/natsu0529-agent-mcts/spark.svg?style=flat&theme=orange&metric=none)](https://spark.entire.vc/tools/natsu0529-agent-mcts?utm_source=github&utm_medium=readme&utm_campaign=badge&utm_content=flat-orange-none)
+
 **Get more out of the coding model on your own GPU.**
 
 A small local model rarely gets a task right on its first try. agent-mcts runs it on the same task several times, each attempt in its own git worktree, scores every attempt on your tests plus tests it writes from the task, revises the promising ones, and hands you the best. On `Qwen3.5-4B` (llama.cpp) that took the share of hidden tests passed from 15% to 32%, about what `Qwen3.5-9B` scores answering once; on the 9B, from 29% to 43% ([results](#does-it-help)). It does not stand in for a much bigger model: on the same 24 GB GPU, `Qwen3.5-27B` answering once scored 70%. If a bigger model fits, run that; the search gets more out of the model you can run. Everything stays on your machine: no API key, no per-token bill, and your code never leaves it.
