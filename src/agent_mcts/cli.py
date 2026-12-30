@@ -22,6 +22,7 @@ from agent_mcts.adapters import (
     AgentBackend,
     ClaudeCodeAdapter,
     CodexCliAdapter,
+    GeminiCliAdapter,
     OpenAICompatAdapter,
 )
 from agent_mcts.adapters.openai_compat import api_key_from_env
@@ -49,7 +50,7 @@ app = typer.Typer(
 )
 console = Console()
 
-SUPPORTED_AGENTS = ("local", "claude", "codex")
+SUPPORTED_AGENTS = ("local", "claude", "codex", "gemini")
 
 
 def _fail(message: str) -> NoReturn:
@@ -87,6 +88,8 @@ def _build_adapter(
         )
     if agent_name == "codex":
         return CodexCliAdapter(model=model or cfg.model, timeout_s=timeout_s)
+    if agent_name == "gemini":
+        return GeminiCliAdapter(model=model or cfg.model, timeout_s=timeout_s)
     if agent_name == "local":
         oa = cfg.openai
         return OpenAICompatAdapter(
@@ -147,7 +150,7 @@ def run(
         typer.Option(
             "--agent",
             help="Agent backend: local (a model on Ollama, llama.cpp, vLLM or any "
-            "OpenAI-compatible endpoint; the default), claude or codex.",
+            "OpenAI-compatible endpoint; the default), claude, codex or gemini.",
         ),
     ] = None,
     agent_timeout: Annotated[

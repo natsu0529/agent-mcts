@@ -187,6 +187,7 @@ uv tool install agent-mcts
 cd your-project
 agent-mcts run "fix the flaky test in tests/test_auth.py"
 agent-mcts run --agent codex "fix the flaky test in tests/test_auth.py"
+agent-mcts run --agent gemini "fix the flaky test in tests/test_auth.py"
 ```
 
 The run auto-detects your installed agent and your test command, then shows the plan before spending anything:
@@ -245,14 +246,15 @@ agent-mcts ui          # the same in the browser, and start, stop and apply runs
 | Codex CLI | `codex exec --json` | context injection | v0.2; checked end to end with codex-cli 0.153.4 (first attempts, revisions, `apply`), not benchmarked. With a ChatGPT login, pass a `--model` your plan includes |
 | Local models (Ollama, llama.cpp, vLLM, ...) | OpenAI-compatible `/v1/chat/completions` | conversation copied in memory | ✅ v0.5, measured on llama.cpp with `Qwen3.5` 4B, 9B and 27B and on Ollama with `qwen2.5-coder` 7B, 14B and 32B ([setup](docs/configuration.md#local-models)) |
 | Kimi CLI | `kimi -p` | context injection | planned |
-| Gemini CLI, OpenCode, ... | | | [adapter PRs welcome!](#contributing) |
+| Gemini CLI | `gemini -p` (`--output-format stream-json`) | context injection | fake-tested (adapter and CLI search against a fake `gemini` binary); not yet checked end to end with a live Gemini CLI. Meters tokens, not dollars (budgeted by episode count) |
+| OpenCode, ... | | | [adapter PRs welcome!](#contributing) |
 
 ## Configuration
 
 With a local model, `.agent-mcts.toml` needs only the model; everything else has a default:
 
 ```toml
-agent = "local"                   # the default; or "claude", or "codex"
+agent = "local"                   # the default; or "claude", "codex", "gemini"
 model = "qwen3.5-9b"
 
 [value]

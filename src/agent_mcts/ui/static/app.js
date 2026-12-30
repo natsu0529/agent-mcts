@@ -696,6 +696,7 @@ const AGENTS = [
   ["local", "Local model", "Ollama, llama.cpp, vLLM, LM Studio"],
   ["claude", "Claude Code", "the claude CLI"],
   ["codex", "Codex CLI", "the codex CLI"],
+  ["gemini", "Gemini CLI", "the gemini CLI"],
 ];
 const STRATEGIES = [
   ["tree", "Tree search", "Revises the promising attempts and shows how each revision fared. The default."],

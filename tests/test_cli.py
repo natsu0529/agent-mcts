@@ -87,11 +87,18 @@ class FakeCodexAdapter(FakeUnpricedAdapter):
         return "codex"
 
 
+class FakeGeminiAdapter(FakeUnpricedAdapter):
+    @property
+    def name(self) -> str:
+        return "gemini"
+
+
 @pytest.fixture
 def project_repo(repo: Path, monkeypatch: pytest.MonkeyPatch) -> Path:
     monkeypatch.chdir(repo)
     monkeypatch.setattr(cli, "ClaudeCodeAdapter", FakeAdapter)
     monkeypatch.setattr(cli, "CodexCliAdapter", FakeCodexAdapter)
+    monkeypatch.setattr(cli, "GeminiCliAdapter", FakeGeminiAdapter)
     FakeAdapter.calls = 0
     FakeAdapter.last_timeout_s = 0.0
     FakeAdapter.last_allowed_tools = []
@@ -183,6 +190,15 @@ def test_run_selects_codex_agent(project_repo: Path) -> None:
     output = do_run(["--agent", "codex", "--agent-timeout", "42"])
 
     assert "Agent: codex" in output
+    assert FakeAdapter.last_timeout_s == pytest.approx(42.0)
+    assert FakeAdapter.last_allowed_tools == []
+
+
+def test_run_selects_gemini_agent(project_repo: Path) -> None:
+    output = " ".join(do_run(["--agent", "gemini", "-n", "3", "--agent-timeout", "42"]).split())
+
+    assert "Agent: gemini" in output
+    assert "Budget: 3 nodes (gemini does not report cost)" in output
     assert FakeAdapter.last_timeout_s == pytest.approx(42.0)
     assert FakeAdapter.last_allowed_tools == []
 

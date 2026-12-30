@@ -26,7 +26,7 @@ from agent_mcts import project
 from agent_mcts.core.generated import default_command
 from agent_mcts.ui import runs
 
-AGENTS = ("local", "claude", "codex")
+AGENTS = ("local", "claude", "codex", "gemini")
 STRATEGIES = ("tree", "best-of-n")
 MAX_TASK_CHARS = 20_000
 _MODEL = re.compile(r"^[A-Za-z0-9][A-Za-z0-9._:/@+-]{0,199}$")
@@ -202,7 +202,7 @@ class Launcher:
                         "OLLAMA_CONTEXT_LENGTH=32768 ollama serve",
                     )
                 )
-        elif agent in ("claude", "codex"):
+        elif agent in ("claude", "codex", "gemini"):
             found = shutil.which(agent)
             checks.append(
                 _check("ok", "Agent", f"{agent} found at {found}")

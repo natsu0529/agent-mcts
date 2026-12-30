@@ -3,7 +3,7 @@
 Everything is optional except, for a local model, the model. `.agent-mcts.toml`:
 
 ```toml
-agent = "local"                   # the default (see "Local models"); or "claude", or "codex"
+agent = "local"                   # the default (see "Local models"); or "claude", "codex", "gemini"
 model = "qwen3.5-9b"              # required for local; optional override for the CLI agents
 agent_timeout_s = 600             # wall-clock limit for each agent episode, any agent
 
@@ -55,7 +55,7 @@ widen_rule = "thompson"           # with "adaptive": "thompson" or "ucb1"
 widen_start = 2                   # with "adaptive": first attempts made before choosing
 ```
 
-CLI flags (`--agent`, `-n`, `--max-cost`, `--value`, `--model`, `--agent-timeout`, `--judge/--no-judge`, `--generate-tests/--no-generate-tests`, `-j/--parallel`) override the file. The configured value command is automatically allowed inside the headless Claude session; use `claude.allowed_tools` for additional commands the agent may need. If your `claude` or `codex` binary lives somewhere unusual, point `AGENT_MCTS_CLAUDE_BIN` or `AGENT_MCTS_CODEX_BIN` at it.
+CLI flags (`--agent`, `-n`, `--max-cost`, `--value`, `--model`, `--agent-timeout`, `--judge/--no-judge`, `--generate-tests/--no-generate-tests`, `-j/--parallel`) override the file. The configured value command is automatically allowed inside the headless Claude session; use `claude.allowed_tools` for additional commands the agent may need. If your `claude`, `codex` or `gemini` binary lives somewhere unusual, point `AGENT_MCTS_CLAUDE_BIN`, `AGENT_MCTS_CODEX_BIN` or `AGENT_MCTS_GEMINI_BIN` at it.
 
 ## Stability
 
@@ -155,7 +155,7 @@ If an episode times out, the agent process fails, or you hit Ctrl-C mid-episode,
 
 Claude only reports cost in its final JSON payload, so any episode cut off before that payload arrives — a timeout, a crash, unparseable output, Ctrl-C — is shown with unknown rather than zero cost, and the search stops rather than claiming that subsequent calls still fit the cost ceiling.
 
-Some agents never report a dollar figure at all (Codex CLI meters tokens only). With such a backend `max_nodes` is the only hard budget: the plan line says so, `--max-cost` is not enforced (you get a warning if you set it), and the status line shows token counts instead of dollars.
+Some agents never report a dollar figure at all (Codex CLI and Gemini CLI meter tokens only). With such a backend `max_nodes` is the only hard budget: the plan line says so, `--max-cost` is not enforced (you get a warning if you set it), and the status line shows token counts instead of dollars.
 
 Both the agent and the value command are killed as whole process trees (POSIX process groups; `taskkill /F /T` on Windows), so `--agent-timeout` and the value-command timeout bound the real wall clock even when a subprocess outlives its parent, and Ctrl-C does not leave a test suite running against a worktree that is about to be deleted.
 

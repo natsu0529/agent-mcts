@@ -126,6 +126,23 @@ def test_a_task_that_looks_like_an_option_stays_the_task() -> None:
     assert argv.count("--value") == 0
 
 
+def test_gemini_agent_is_accepted_by_launcher(
+    server: ViewerConfig, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    req = RunRequest.parse({**REQUEST, "agent": "gemini", "model": "gemini-2.5-pro"})
+    assert req.agent == "gemini"
+    argv = req.argv()
+    assert argv[argv.index("--agent") + 1] == "gemini"
+
+    def fake_which(cmd: str) -> str | None:
+        return "/fake/bin/gemini" if cmd == "gemini" else None
+
+    monkeypatch.setattr(launcher_module.shutil, "which", fake_which)
+    _, result = request(server, "GET", "/api/launch/preflight?agent=gemini")
+    levels = {c["name"]: c["level"] for c in result["checks"]}
+    assert levels["Agent"] == "ok"
+
+
 @pytest.mark.parametrize(
     "change",
     [
